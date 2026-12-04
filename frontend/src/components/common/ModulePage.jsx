@@ -11,6 +11,7 @@ import execReq from "../../lib/execReq";
 import { modulePayload } from "../../lib/moduleForm";
 import { fetchCollection } from "../../lib/collections";
 import { ConfirmDialog } from "./UI";
+import useAuthStore from "../../strore/authStore";
 
 const nested = (row, path) =>
   String(path || "")
@@ -38,9 +39,15 @@ const ModulePage = ({
   const [deleteTarget, setDeleteTarget] = useState(null);
   const endpoint = config.endpoint;
   const writeEndpoint = config.mutationEndpoint || endpoint;
-  const canCreate = config.canCreate !== false;
-  const canEdit = config.canEdit !== false;
-  const canDelete = config.canDelete !== false;
+  const user = useAuthStore((state) => state.user);
+  const role = String(user?.role?.code || user?.role?.name || user?.role || "employee").toLowerCase();
+  const permissionModule = config.permissionModule || endpoint.split("/").filter(Boolean).at(-1)?.replace(/-policies$/, "") || "";
+  const privileged = ["superadmin", "super_admin", "admin", "hr"].includes(role);
+  const rbacEnabled = localStorage.getItem("hrms_rbac_enabled") === "true";
+  const allowed = (action) => privileged || (!rbacEnabled ? role !== "employee" || permissionModule !== "assets" : user?.rolePermissions?.[permissionModule]?.[action] === true);
+  const canCreate = config.canCreate !== false && allowed("create");
+  const canEdit = config.canEdit !== false && allowed("update");
+  const canDelete = config.canDelete !== false && allowed("delete");
   const emptyForm = useMemo(
     () => Object.fromEntries(fields.map((f) => [f.name, initialValue(f)])),
     [fields],
@@ -167,10 +174,11 @@ const ModulePage = ({
     : undefined;
 
   return (
-    <Box>
+    <Box data-ui="module-page" sx={{ minHeight: 0, minWidth: 0, flex: "1 1 auto", display: "flex", flexDirection: "column" }}>
       {!hideHeader && (
         <PageHeader
           title={config.title}
+          description={config.description}
           breadcrumbs={breadcrumbs}
           // Action button removed from top header to move into DataGrid toolbar
         />

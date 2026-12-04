@@ -1,0 +1,9 @@
+# Credential recovery
+
+`git ls-files -- backend/.env frontend/.env` confirms both paths are tracked. The ignore rules protect new untracked files only; they do not remove tracked files or their history. Their contents were not printed or audited, so the presence and exposure of particular secrets remain unknown.
+
+Treat credentials present in those files or Git history as potentially exposed. An authorized owner should inventory all copies, repository access, logs and CI artifacts; rotate MongoDB credentials, JWT signing and refresh secrets, SMTP credentials, AI-provider keys and Google OAuth secrets if present. Rotation of JWT secrets invalidates sessions. Review any other credentials found during the private inventory, revoke old values after replacement and monitor for unauthorized use. Coordinate service changes and session disruption with the owner. Browser-facing `VITE_*` values are public by design and must not contain secrets.
+
+Keep private local environment files intact. After owner approval, untrack them while preserving local copies with `git rm --cached -- backend/.env frontend/.env`, inspect the staged changes, and commit only after verifying `.env.example` files contain placeholders. This does not remove past commits, forks, clones, CI artifacts or backups. History rewriting is a separate coordinated operation requiring explicit approval; rotation is still necessary even after rewriting history.
+
+`backend/.env.example`, `backend/env.example` and `frontend/.env.example` list configuration names. Backend categories include server and client origins, MongoDB, JWT expiry and secrets, SMTP, biometric devices, uploads, AI provider/model/key and OAuth; frontend categories include API URL, ICE servers and development proxy target. Values in examples and deployment configuration still require a separate sanitized review before sharing. No external credentials were rotated and no local files or Git history were removed in this batch.

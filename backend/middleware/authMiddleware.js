@@ -736,20 +736,10 @@ const authorize = (...roles) => {
       const current = getUserRoleCode(req.user);
 
       /*
-       * DO NOT bypass RBAC for super_admin.
-       *
-       * Access matrix controls every role.
-       */
-
-      if (!(await getRbacEnabled())) {
-        return next();
-      }
-
-      /*
-       * If a route specifically requires certain roles,
-       * keep that restriction.
-       *
-       * Empty roles means permission matrix decides.
+       * A route's explicit role restriction is a security boundary, not a
+       * presentation preference.  RBAC can be disabled while a permission
+       * matrix is being configured, but doing so must never turn an
+       * admin/HR-only endpoint into an authenticated-user endpoint.
        */
       if (
         normalizedRoles.length > 0 &&
@@ -759,6 +749,12 @@ const authorize = (...roles) => {
           success: false,
           message: `Access denied. Role '${current}' is not authorized for this action.`,
         });
+      }
+
+      // With RBAC disabled, the explicit route role check above remains in
+      // force; only the configurable permission-matrix check is skipped.
+      if (!(await getRbacEnabled())) {
+        return next();
       }
 
       const moduleName = resolveModule(req);
@@ -804,18 +800,15 @@ const permit = (
        * IMPORTANT:
        * No super_admin bypass here.
        */
-      if (!(await getRbacEnabled())) {
-        return next();
-      }
-
       const roleCode =
         getUserRoleCode(req.user);
 
-      const allowed = await hasPermission(
-        roleCode,
-        moduleName,
-        action
-      );
+      // Disabling the editable RBAC matrix must not grant every explicit
+      // permission. Apply the built-in role policy in that mode instead.
+      const allowed = (await getRbacEnabled())
+        ? await hasPermission(roleCode, moduleName, action)
+        : ["superadmin", "super_admin", "admin", "hr", "manager", "employee"].includes(roleCode)
+          && Boolean(getDefaultRolePermissions(roleCode)?.[moduleName]?.[action]);
 
       if (allowed) {
         return next();

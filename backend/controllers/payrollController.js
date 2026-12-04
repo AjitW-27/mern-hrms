@@ -4,6 +4,7 @@ const Attendance = require("../models/attendanceModel");
 const { Settings } = require("../models/otherModel");
 const { createNotification } = require("../utils/notificationHelper");
 const { sendEmail } = require("../utils/emailService");
+const { calculateMonthlyPayroll } = require("../services/payrollCalculationService");
 
 // ─── GENERATE PAYROLL FOR A MONTH ─────────────────────────────────────────────
 const generatePayroll = async (req, res) => {
@@ -13,9 +14,12 @@ const generatePayroll = async (req, res) => {
         if (!month || !year) return res.status(400).json({ success: false, message: "month and year are required" });
 
         const settings = await Settings.findOne();
-        const pfPercent = settings?.payroll?.pfPercentage || 12;
-        const esiPercent = settings?.payroll?.esiPercentage || 1.75;
-        const pfLimit = settings?.payroll?.pfLimit || 15000;
+        // Statutory deductions are disabled until the organization explicitly
+        // configures reviewed, effective-dated rules. Do not imply legal
+        // compliance through hard-coded rates or ceilings.
+        const statutoryRules = Array.isArray(settings?.payroll?.statutoryRules)
+            ? settings.payroll.statutoryRules.filter((rule) => rule?.enabled === true)
+            : [];
 
         const employees = await Employee.find({ isActive: true });
 
@@ -39,40 +43,18 @@ const generatePayroll = async (req, res) => {
             const leaveDays = attendanceRecords.filter(a => a.status === "On Leave").length;
             const workingDays = presentDays + absentDays + leaveDays;
 
-            // Get base salary
-            const basic = emp.salary?.basic || 0;
-            const hra = emp.salary?.hra || 0;
-            const da = emp.salary?.da || 0;
-            const ta = emp.salary?.ta || 0;
-            const otherAllowances = emp.salary?.otherAllowances || 0;
-
-            // LOP (Loss of Pay) calculation
-            const dailyRate = basic / (workingDays || 26);
-            const lopDays = Math.max(0, absentDays - 1); // 1 day free absence per month typically
-            const lopDeduction = dailyRate * lopDays;
-
-            // PF: 12% of basic (capped at pfLimit)
-            const pfBase = Math.min(basic, pfLimit);
-            const pf = (pfBase * pfPercent) / 100;
-
-            // ESI: 1.75% of gross (if gross <= 21000)
-            const grossForESI = basic + hra + da + ta + otherAllowances;
-            const esi = grossForESI <= 21000 ? (grossForESI * esiPercent) / 100 : 0;
+            const calculated = calculateMonthlyPayroll({
+                salary: emp.salary || {},
+                lopDays: absentDays,
+                payableDays: workingDays || 26,
+                statutoryRules,
+            });
 
             const payrollData = {
                 employeeId: emp._id,
                 month, year,
-                earnings: {
-                    basicSalary: basic,
-                    hra, da, ta,
-                    otherAllowances
-                },
-                deductions: {
-                    pf: Math.round(pf),
-                    esi: Math.round(esi),
-                    lopDeduction: Math.round(lopDeduction),
-                    tds: emp.salary?.tds || 0
-                },
+                earnings: calculated.earnings,
+                deductions: calculated.deductions,
                 attendance: {
                     workingDays,
                     presentDays,

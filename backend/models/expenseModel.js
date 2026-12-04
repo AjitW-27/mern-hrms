@@ -10,4 +10,5 @@ const expenseSchema = new mongoose.Schema({
     approvedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" }
 }, { timestamps: true });
 
+expenseSchema.plugin(require('../middleware/tenantIsolation.plugin'));
 module.exports = mongoose.model("Expense", expenseSchema);

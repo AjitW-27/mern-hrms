@@ -1,3 +1,4 @@
+import { Alert, Box } from "@mui/material";
 import React, { useEffect, useMemo, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import useAuthStore from "../strore/authStore";
@@ -67,7 +68,9 @@ const readCachedRbac = () => {
   }
 };
 
-const ProtectedRoute = ({ allowedRoles }) => {
+const AccessDenied = () => <Box role="alert" sx={{ minHeight: "100dvh", display: "grid", placeItems: "center", p: 3 }}><Alert severity="warning" sx={{ maxWidth: 520 }}>You do not have access to this area. Contact your administrator if you believe this is an error.</Alert></Box>;
+
+const ProtectedRoute = () => {
   const { token, user, setUser } = useAuthStore();
   const location = useLocation();
 
@@ -90,7 +93,6 @@ const ProtectedRoute = ({ allowedRoles }) => {
   const [rbacEnabled, setRbacEnabled] = useState(readCachedRbac);
   const [currentUser, setCurrentUser] = useState(resolvedUser);
   // Never block the application startup on the RBAC/profile network check.
-  const [checking, setChecking] = useState(false);
 
   useEffect(() => {
     if (!storedToken) return undefined;
@@ -140,19 +142,20 @@ const ProtectedRoute = ({ allowedRoles }) => {
 
   if (!storedToken) return <Navigate to="/" replace />;
 
-  // Cached state lets localhost render immediately instead of waiting for API/DB.
-  if (checking) return null;
-
   const activeUser = currentUser || resolvedUser;
-  const role = String(activeUser?.role || "employee").toLowerCase();
+  const role = String(activeUser?.role?.code || activeUser?.role?.name || activeUser?.role || "employee").toLowerCase();
+  const administrativeModules = new Set(["users", "roles", "organizations", "audit"]);
+  const administrativeRole = ["superadmin", "super_admin", "admin", "hr"].includes(role);
 
+  if (administrativeModules.has(permission.module) && !administrativeRole) return <AccessDenied />;
+  if (permission.module === "assets" && !["superadmin", "super_admin", "admin", "hr"].includes(role)) return <AccessDenied />;
   if (!rbacEnabled) return <Outlet />;
   if (["superadmin", "super_admin"].includes(role)) return <Outlet />;
 
   const permissions = activeUser?.rolePermissions || {};
   const allowed = Boolean(permissions?.[permission.module]?.[permission.action]);
 
-  if (!allowed) return <Navigate to="/dashboard" replace />;
+  if (!allowed) return <AccessDenied />;
   return <Outlet />;
 };
 

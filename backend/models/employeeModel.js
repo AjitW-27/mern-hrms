@@ -1,6 +1,8 @@
 const mongoose = require("mongoose");
+const { allocateEmployeeId } = require("../services/employeeIdService");
 
 const employeeSchema = new mongoose.Schema({
+    // tenantId will be added by plugin
     // ─── Personal Info ──────────────────────────────────────────────────────────
     fullName: { type: String, required: [true, "Full name is required"], trim: true },
     email: { type: String, required: true, unique: true, lowercase: true },
@@ -128,11 +130,14 @@ const employeeSchema = new mongoose.Schema({
 
 // Auto-generate Employee ID before save
 employeeSchema.pre("save", async function (next) {
-    if (!this.employeeId) {
-        const count = await mongoose.model("Employee").countDocuments();
-        this.employeeId = `EMP-${String(count + 1).padStart(4, "0")}`;
+    try {
+        if (!this.employeeId) {
+            this.employeeId = await allocateEmployeeId(this.$session());
+        }
+        next();
+    } catch (error) {
+        next(error);
     }
-    next();
 });
 
 // Virtual: Full CTC
@@ -150,4 +155,5 @@ employeeSchema.virtual("netSalary").get(function () {
 
 employeeSchema.set("toJSON", { virtuals: true });
 
+employeeSchema.plugin(require('../middleware/tenantIsolation.plugin'));
 module.exports = mongoose.model("Employee", employeeSchema);

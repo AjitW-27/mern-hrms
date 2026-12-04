@@ -1,10 +1,12 @@
 // Single source of truth for application colors and dimensions.
 export const paletteTokens = {
-  primary: "#F26522", primaryHover: "#D95618", brandPrimary: "#4F46E5", brandDark: "#312E81", primarySoft: "#FFF1EA", secondaryDark: "#0C4A5E", navyDark: "#111827",
-  success: "#03C95A", successSoft: "#E6F9EE", warning: "#FFC107", warningSoft: "#FFF8E1",
-  danger: "#E70D0D", dangerSoft: "#FDE8E8", info: "#1B84FF", infoSoft: "#E8F1FF",
-  pink: "#FD3995", purple: "#AB47BC", textPrimary: "#1F2937", textMuted: "#6B7280",
-  textLight: "#9CA3AF", border: "#E5E7EB", pageBg: "#F7F7F9", cardBg: "#FFFFFF",
+  primary: "#F26522", primaryButton: "#D95618", primaryText: "#B54708", primaryHover: "#C44B14", brandPrimary: "#F26522", brandDark: "#C44B14", primarySoft: "#FFF1EA", secondaryDark: "#F26522", navyDark: "#202632",
+  success: "#16A34A", successSoft: "#DCFCE7", warning: "#D97706", warningSoft: "#FEF3C7",
+  danger: "#DC2626", dangerSoft: "#FEE2E2", info: "#2563EB", infoSoft: "#E0F2FE",
+  pink: "#FD3995", purple: "#AB47BC", textPrimary: "#202632", textMuted: "#667085",
+  textLight: "#98A2B3", border: "#E5E7EB", pageBg: "#F6F7F9", cardBg: "#FFFFFF",
+  chart1: "#F26522", chart2: "#F26522", chart3: "#54779E", chart4: "#8EA8C2", chart5: "#D0DCE8",
+  sidebar: "#FFFFFF", sidebarHover: "#FFF1EA", sidebarText: "#667085",
   overlay1: "rgba(15,23,42,.06)",
   overlay2: "rgba(15,23,42,.05)",
   overlay3: "rgba(15,23,42,.07)",
@@ -39,9 +41,9 @@ export const paletteTokens = {
   overlay32: "rgba(14, 165, 233, 0.15)",
   overlay33: "rgba(14, 165, 233, 0.1)",
   overlay34: "rgba(100,116,139,.12)",
-  tableHeader: "#F3F4F6", titleBg: "#EDEBFA", hover: "#FAFAFB",
+  tableHeader: "#F3F4F6", titleBg: "#FFF1EA", hover: "#FFF8F4",
 };
-export const dimensions = { radius: 4, sidebar: 260, collapsedSidebar: 72, gap: 20 };
+export const dimensions = { radius: 4, sidebar: 240, collapsedSidebar: 64, gap: 20 };
 export const shadows = { card: "0 1px 2px rgba(16,24,40,0.04)", popup: "0 8px 24px rgba(16,24,40,0.12)" };
 const baseThemeTokens = {
   ...paletteTokens, primaryDark: paletteTokens.primaryHover, primaryLight: paletteTokens.primarySoft,
@@ -52,7 +54,7 @@ const baseThemeTokens = {
   active: paletteTokens.primarySoft, input: paletteTokens.cardBg, gradTealCard: paletteTokens.cardBg, gradIndigoCard: paletteTokens.cardBg,
   gradGreenCard: paletteTokens.cardBg, gradAmberCard: paletteTokens.cardBg, gradHero: paletteTokens.cardBg, gradButton: paletteTokens.primary,
   radius: 4, cardRadius: 4, employeeRadius: 4, pagePad: 20, spacing: 8,
-  fontFamily: "Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif",
+  fontFamily: 'Inter, "Noto Sans Devanagari", system-ui, sans-serif',
   fontSize: { body: 14, sidebar: 14, heading: 24, section: 16 },
   fontWeight: { regular: 400, medium: 500, semibold: 600, bold: 700 },
   shadowSm: shadows.card, shadowMd: shadows.popup, shadowLg: shadows.popup, shadowXl: shadows.popup, shadowHover: shadows.card,
@@ -79,6 +81,6 @@ export function createCssVariables(tokens = defaultThemeTokens) {
     const name = "--" + key.replace(/[A-Z]/g, letter => "-" + letter.toLowerCase()); vars[name] = value;
     if (/^#[\da-f]{6}$/i.test(value)) vars[name + "-rgb"] = [1, 3, 5].map(index => parseInt(value.slice(index, index + 2), 16)).join(" ");
   });
-  return { ...vars, "--shadow-card": shadows.card, "--font-family": tokens.fontFamily, "--font-size": tokens.fontSize.body + "px", "--radius": dimensions.radius + "px" };
+  return { ...vars, "--font-mono": '"JetBrains Mono", "IBM Plex Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', "--shadow-card": shadows.card, "--font-family": tokens.fontFamily, "--font-size": tokens.fontSize.body + "px", "--radius": "4px" };
 }
 export const cssVariables = createCssVariables();

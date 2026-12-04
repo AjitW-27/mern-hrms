@@ -8,7 +8,8 @@
     "dev": "nodemon server.js",
     "build": "echo Backend build completed",
     "seed": "node utils/seeder.js",
-    "test": "jest --runInBand"
+    "test": "jest --runInBand",
+    "test:integration": "node scripts/runIsolatedTests.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

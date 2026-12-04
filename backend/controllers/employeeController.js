@@ -7,6 +7,120 @@ const bcrypt = require("bcryptjs");
 const Asset = require("../models/assetModel");
 const asyncHandler = require("../utils/asyncHandler");
 
+const privilegedRoles = new Set(["superadmin", "super_admin", "admin", "hr"]);
+const roleFor = (user) => String(user?.role?.code || user?.role?.name || user?.role || "employee").toLowerCase();
+
+const assertReportingManager = async ({ employeeId, reportsTo }) => {
+    if (!reportsTo) return;
+    if (employeeId && String(employeeId) === String(reportsTo)) {
+        throw Object.assign(new Error("An employee cannot report to themselves."), { statusCode: 400 });
+    }
+
+    const manager = await Employee.findById(reportsTo).select("_id reportsTo isActive").lean();
+    if (!manager || !manager.isActive) {
+        throw Object.assign(new Error("Reporting manager must be an active employee."), { statusCode: 400 });
+    }
+
+    // Follow the proposed manager chain. If it reaches the employee being
+    // saved, accepting the change would create a circular hierarchy.
+    const visited = new Set();
+    let current = manager;
+    while (current?.reportsTo) {
+        const key = String(current._id);
+        if (visited.has(key)) {
+            throw Object.assign(new Error("Reporting hierarchy contains a circular relationship."), { statusCode: 400 });
+        }
+        visited.add(key);
+        if (employeeId && String(current.reportsTo) === String(employeeId)) {
+            throw Object.assign(new Error("Reporting manager would create a circular hierarchy."), { statusCode: 400 });
+        }
+        current = await Employee.findById(current.reportsTo).select("_id reportsTo").lean();
+    }
+};
+
+const employeeCanAccessProfile = async (requestUser, employee) => {
+    const role = roleFor(requestUser);
+    if (privilegedRoles.has(role)) return { allowed: true, private: true };
+    if (String(employee.userId || "") === String(requestUser?._id || "") || String(requestUser?.employeeRef || "") === String(employee._id)) {
+        return { allowed: true, private: true };
+    }
+    if (role !== "manager") return { allowed: false, private: false };
+
+    const manager = await Employee.findOne({ userId: requestUser._id }).select("_id").lean();
+    return { allowed: Boolean(manager && String(employee.reportsTo || "") === String(manager._id)), private: false };
+};
+
+const redactEmployeePrivateFields = (employee) => {
+    const data = employee.toObject ? employee.toObject() : { ...employee };
+    delete data.bankDetails;
+    delete data.documents;
+    delete data.salary;
+    delete data.dateOfBirth;
+    delete data.emergencyContact;
+    delete data.address;
+    delete data.permanentAddress;
+    delete data.biometricId;
+    return data;
+};
+
+const isTransactionUnavailable = (error) =>
+    /Transaction numbers are only allowed|does not support transactions|replica set|mongos/i.test(String(error?.message || ""));
+
+const createProvisionedEmployee = async ({ employeeData, userData, assetData }) => {
+    const session = await Employee.db.startSession();
+
+    const create = async (activeSession) => {
+        const options = activeSession ? { session: activeSession } : undefined;
+        const [employee] = await Employee.create([employeeData], options);
+        const [user] = await User.create([{ ...userData, employeeRef: employee._id }], options);
+        employee.userId = user._id;
+        await employee.save(options);
+
+        let asset = null;
+        if (assetData) {
+            [asset] = await Asset.create([{ ...assetData, assignedTo: employee._id, status: "Assigned", assignedDate: new Date() }], options);
+        }
+
+        return { employee, user, asset };
+    };
+
+    try {
+        let result;
+        try {
+            await session.withTransaction(async () => {
+                result = await create(session);
+            });
+            return result;
+        } catch (error) {
+            if (!isTransactionUnavailable(error)) throw error;
+        }
+
+        // Standalone MongoDB cannot run transactions. Create in dependency
+        // order and compensate on any failure; this preserves the existing
+        // deployment compatibility without silently leaving partial accounts.
+        const created = { employee: null, user: null, asset: null };
+        try {
+            created.employee = await Employee.create(employeeData);
+            created.user = await User.create({ ...userData, employeeRef: created.employee._id });
+            created.employee.userId = created.user._id;
+            await created.employee.save();
+            if (assetData) {
+                created.asset = await Asset.create({ ...assetData, assignedTo: created.employee._id, status: "Assigned", assignedDate: new Date() });
+            }
+            return created;
+        } catch (error) {
+            await Promise.allSettled([
+                created.asset?._id ? Asset.deleteOne({ _id: created.asset._id }) : null,
+                created.user?._id ? User.deleteOne({ _id: created.user._id }) : null,
+                created.employee?._id ? Employee.deleteOne({ _id: created.employee._id }) : null,
+            ].filter(Boolean));
+            throw error;
+        }
+    } finally {
+        await session.endSession();
+    }
+};
+
 // ADD EMPLOYEE
 const addEmployee = asyncHandler(async (req, res) => {
     let {
@@ -35,7 +149,9 @@ const addEmployee = asyncHandler(async (req, res) => {
 
     const avatarPath = req.file ? `/uploads/employees/${req.file.filename}` : null;
 
-    const employee = await Employee.create({
+    await assertReportingManager({ reportsTo });
+
+    const employeeData = {
         fullName, email, mobileNo, designation, role: normalizedRole, department,
         dateOfBirth, gender, joiningDate: joiningDate || new Date(),
         employmentType: employmentType || "Full-time",
@@ -44,30 +160,20 @@ const addEmployee = asyncHandler(async (req, res) => {
         reportsTo: reportsTo || undefined,
         workLocation, shiftTiming,
         avatar: avatarPath
-    });
+    };
 
     const tempPassword = Math.random().toString(36).slice(-10);
-    const user = await User.create({
+    const userData = {
         name: fullName,
         email,
         password: tempPassword,
         mobileNo,
         department,
         role: normalizedRole,
-        employeeRef: employee._id
-    });
+    };
 
-    employee.userId = user._id;
-    await employee.save();
-
-    if (assetGiven && assetDetails) {
-        await Asset.create({
-            ...assetDetails,
-            assignedTo: employee._id,
-            status: "Assigned",
-            assignedDate: new Date()
-        });
-    }
+    const assetData = assetGiven && assetDetails ? assetDetails : null;
+    const { employee } = await createProvisionedEmployee({ employeeData, userData, assetData });
 
     try {
         await sendEmail({
@@ -130,7 +236,9 @@ const getEmployees = asyncHandler(async (req, res) => {
 const getEmployeeById = asyncHandler(async (req, res) => {
     const employee = await Employee.findById(req.params.id);
     if (!employee) return res.status(404).json({ success: false, message: "Employee not found" });
-    res.json({ success: true, data: employee });
+    const access = await employeeCanAccessProfile(req.user, employee);
+    if (!access.allowed) return res.status(403).json({ success: false, message: "You are not authorized to access this employee profile." });
+    res.json({ success: true, data: access.private ? employee : redactEmployeePrivateFields(employee) });
 });
 
 const updateEmployee = asyncHandler(async (req, res) => {
@@ -151,6 +259,10 @@ const updateEmployee = asyncHandler(async (req, res) => {
             return res.status(400).json({ success: false, message: "Invalid role" });
         }
         if (roleDoc?.isActive === false) return res.status(400).json({ success: false, message: "Selected role is inactive" });
+    }
+
+    if (patch.reportsTo !== undefined) {
+        await assertReportingManager({ employeeId: employee._id, reportsTo: patch.reportsTo || null });
     }
 
     Object.assign(employee, patch);
@@ -252,5 +364,7 @@ module.exports = {
     bulkUploadEmployees: bulkImportEmployees,
     getEmployeeProfile: getEmployeeById,
     getEmployeeDocuments: asyncHandler(async (req, res) => res.json({ success: true, data: [] })),
-    uploadDocument: asyncHandler(async (req, res) => res.status(501).json({ success: false, message: "Document upload is not implemented yet" }))
+    uploadDocument: asyncHandler(async (req, res) => res.status(501).json({ success: false, message: "Document upload is not implemented yet" })),
+    _assertReportingManager: assertReportingManager,
+    _redactEmployeePrivateFields: redactEmployeePrivateFields
 };

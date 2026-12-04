@@ -1,7 +1,9 @@
 const mongoose = require("mongoose");
 
 const departmentSchema = new mongoose.Schema(
+// tenantId will be added by plugin
   {
+    organization: { type: mongoose.Schema.Types.ObjectId, ref: "Organization", index: true },
     name: {
       type: String,
       required: true,
@@ -35,4 +37,5 @@ const departmentSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+departmentSchema.plugin(require('../middleware/tenantIsolation.plugin'));
 module.exports = mongoose.model("Department", departmentSchema);

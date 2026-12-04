@@ -18,6 +18,7 @@ const {
   Payslip,
   ReportExport
 } = require("../models/enterpriseModels");
+const { normalizeEmail, assertCandidateTransition } = require("../services/recruitmentWorkflowService");
 
 const registry = {
   branches: { Model: Branch, populate: "organization manager" },
@@ -80,6 +81,12 @@ const list = (resource) => asyncHandler(async (req, res) => {
 const create = (resource) => asyncHandler(async (req, res) => {
   const { Model, populate } = getConfig(resource);
   const payload = resourcePayload(Model, req.body);
+  if (resource === "candidates") {
+    payload.email = normalizeEmail(payload.email);
+    if (!payload.email) return res.status(400).json({ success: false, message: "Candidate email is required." });
+    const duplicate = await Model.findOne({ job: payload.job || null, email: payload.email });
+    if (duplicate) return res.status(409).json({ success: false, message: "A candidate with this email already exists for this job." });
+  }
   if (resource === "shifts" && !payload.code) payload.code = "SHIFT-" + crypto.randomBytes(6).toString("hex").toUpperCase();
   if (["jobs", "reportExports"].includes(resource)) payload.postedBy = payload.postedBy || req.user._id;
   if (resource === "reportExports") payload.requestedBy = req.user._id;
@@ -101,7 +108,14 @@ const getById = (resource) => asyncHandler(async (req, res) => {
 
 const update = (resource) => asyncHandler(async (req, res) => {
   const { Model, populate } = getConfig(resource);
-  const query = Model.findByIdAndUpdate(req.params.id, resourcePayload(Model, req.body), { new: true, runValidators: true });
+  const payload = resourcePayload(Model, req.body);
+  if (resource === "candidates") {
+    const current = await Model.findById(req.params.id).select("stage email job").lean();
+    if (!current) return res.status(404).json({ success: false, message: "candidates not found" });
+    if (payload.stage) assertCandidateTransition(current.stage, payload.stage);
+    if (payload.email) payload.email = normalizeEmail(payload.email);
+  }
+  const query = Model.findByIdAndUpdate(req.params.id, payload, { new: true, runValidators: true });
   if (populate) query.populate(populate);
   const item = await query;
   if (!item) return res.status(404).json({ success: false, message: `${resource} not found` });

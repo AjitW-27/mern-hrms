@@ -3,7 +3,7 @@ const asyncHandler = require("../utils/asyncHandler");
 
 const listAuditLogs = asyncHandler(async (req, res) => {
   const { actor, entityType, from, to, page = 1, limit = 50 } = req.query;
-  const filter = {};
+  const filter = { organization: req.tenantId };
   if (actor) filter.actor = actor;
   if (entityType) filter.entityType = entityType;
   if (from || to) {

@@ -9,8 +9,8 @@ const require = createRequire(import.meta.url), parser = require("@babel/parser"
 const root = fileURLToPath(new URL("../src", import.meta.url));
 const files = directory => fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => entry.isDirectory() ? files(path.join(directory, entry.name)) : [path.join(directory, entry.name)]);
 test("Central palette and dimensions", () => {
-  assert.equal(colors.primary, "#F26522"); assert.equal(colors.secondaryDark, "#0C4A5E");
-  assert.equal(defaultThemeTokens.radius, 4); assert.equal(dimensions.sidebar, 260);
+  assert.equal(colors.primary, "#F26522"); assert.equal(colors.primaryButton, "#D95618"); assert.equal(colors.primaryHover, "#C44B14"); assert.equal(colors.primarySoft, "#FFF1EA");
+  assert.equal(defaultThemeTokens.radius, 4); assert.equal(dimensions.sidebar, 240); assert.equal(dimensions.collapsedSidebar, 64);
 });
 test("primary and muted body text contrast on white cards", () => {
   const luminance = hex => {
@@ -33,7 +33,7 @@ test("no active hard-coded hex colors or oversized radii outside central tokens"
   assert.deepEqual(errors, []);
 });
 
-test("one primary override updates palette aliases and CSS consumers", () => { const tokens = createThemeTokens({ primary: colors.info }); const vars = createCssVariables(tokens); assert.equal(tokens.primary, colors.info); assert.equal(tokens.chartPrimary, colors.info); assert.equal(tokens.gradButton, colors.info); assert.equal(tokens.accent, colors.info); assert.equal(tokens.overlay4, "rgba(27,132,255,.35)"); assert.equal(vars["--primary"], colors.info); assert.notEqual(vars["--primary-soft"], colors.primarySoft); assert.notEqual(vars["--primary-hover"], colors.primaryHover); });
+test("one primary override updates palette aliases and CSS consumers", () => { const tokens = createThemeTokens({ primary: colors.info }); const vars = createCssVariables(tokens); assert.equal(tokens.primary, colors.info); assert.equal(tokens.chartPrimary, colors.info); assert.equal(tokens.gradButton, colors.info); assert.equal(tokens.accent, colors.info); assert.equal(tokens.overlay4, "rgba(37,99,235,.35)"); assert.equal(vars["--primary"], colors.info); assert.notEqual(vars["--primary-soft"], colors.primarySoft); assert.notEqual(vars["--primary-hover"], colors.primaryHover); });
 
 test("all table markup belongs to the single shared DataTable", () => { const owners=[]; for(const file of files(root).filter(file=>file.endsWith(".jsx"))) { const ast=parser.parse(fs.readFileSync(file,"utf8"),{sourceType:"module",plugins:["jsx"]}); traverse(ast,{JSXOpeningElement({node}){if(["table","Table"].includes(node.name.name)) owners.push(path.relative(root,file).replaceAll(String.fromCharCode(92),"/"));}}); } assert.deepEqual(owners,["components/common/DataTable.jsx"]); });
 

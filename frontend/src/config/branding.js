@@ -1,12 +1,12 @@
-import originalArtwork from "../assets/aw-logo.svg?raw";
+import originalArtwork from "../assets/ajit-mark.svg?raw";
 import { paletteTokens } from "../theme/designTokens";
 
-// Original project artwork, recovered unchanged from its existing Logo component.
-const artwork = originalArtwork.replaceAll("__AW_PRIMARY__", paletteTokens.brandPrimary).replaceAll("__AW_DARK__", paletteTokens.brandDark).replaceAll("__AW_STROKE__", paletteTokens.cardBg);
+const artwork = originalArtwork.replaceAll("__AJIT_PRIMARY__", paletteTokens.brandPrimary).replaceAll("__AJIT_SURFACE__", paletteTokens.cardBg);
 export const branding = {
-  appName: "AW HRMS",
+  appName: "Ajit HRMS",
+  tagline: "Smart People. Smarter Workplaces.",
   logoUrl: "data:image/svg+xml;charset=utf-8," + encodeURIComponent(artwork),
-  // footer: "AW HRMS",
+  footer: "Ajit HRMS",
 };
 
 export function applyBranding(document) {

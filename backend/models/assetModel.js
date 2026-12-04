@@ -16,7 +16,16 @@ const assetSchema = new mongoose.Schema({
     assignedTo: { type: mongoose.Schema.Types.ObjectId, ref: "Employee" }, // Linked to Employee
     assignedDate: { type: Date },
     returnDate: { type: Date },
-    status: { type: String, enum: ["Available", "Assigned", "Under Maintenance"], default: "Available" }
+    status: { type: String, enum: ["Available", "Assigned", "Under Maintenance"], default: "Available" },
+    history: [{
+        employee: { type: mongoose.Schema.Types.ObjectId, ref: "Employee" },
+        action: { type: String, enum: ["assigned", "returned", "updated"], required: true },
+        actionAt: { type: Date, default: Date.now },
+        actionBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
+        condition: { type: String, enum: ["New", "Good", "Fair", "Poor"] },
+        notes: { type: String, trim: true, maxlength: 2000 }
+    }]
 }, { timestamps: true });
 
+assetSchema.plugin(require('../middleware/tenantIsolation.plugin'));
 module.exports = mongoose.model("Asset", assetSchema);

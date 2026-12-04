@@ -1,9 +1,7 @@
-const crypto = require("crypto");
 const User = require("../models/userModel");
 const Role = require("../models/roleModel");
 const Employee = require("../models/employeeModel");
 const asyncHandler = require("../utils/asyncHandler");
-const { sendEmail } = require("../utils/emailService");
 
 const safeSelect = "-password -refreshToken -refreshTokenVersion -resetPasswordToken -emailVerificationToken -twoFactorSecret";
 
@@ -27,7 +25,7 @@ const validateAssignedRole = async (value) => {
 
 const listUsers = asyncHandler(async (req, res) => {
   const { role, isActive, search, page = 1, limit = 20 } = req.query;
-  const filter = {};
+  const filter = { organization: req.tenantId };
   if (role) filter.role = role;
   if (isActive !== undefined) filter.isActive = isActive === "true";
   if (search) filter.$or = [
@@ -52,22 +50,35 @@ const createUser = asyncHandler(async (req, res) => {
 });
 
 const getUser = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.params.id).select(safeSelect).populate("employeeRef organization");
+  const user = await User.findOne({ _id: req.params.id, organization: req.tenantId }).select(safeSelect).populate("organization");
   if (!user) return res.status(404).json({ success: false, message: "User not found" });
   res.json({ success: true, data: user });
 });
 
+// Only ordinary profile fields can be edited here. Membership, credentials,
+// status, role and employee relationships need their own authorized workflows.
 const updateUser = asyncHandler(async (req, res) => {
-  if (req.body.role !== undefined) req.body.role = await validateAssignedRole(req.body.role);
-  const blocked = ["password", "refreshToken", "resetPasswordToken", "emailVerificationToken"];
-  blocked.forEach((key) => delete req.body[key]);
-  const user = await User.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true }).select(safeSelect);
-  if (!user) return res.status(404).json({ success: false, message: "User not found" });
+  const allowed = ["name", "mobileNo", "designation", "department"];
+  const keys = Object.keys(req.body || {});
+  if (!keys.length || keys.some((key) => !allowed.includes(key))) {
+    return res.status(400).json({ success: false, message: "Only name, mobile number, designation and department can be updated here." });
+  }
+  if (keys.some((key) => typeof req.body[key] !== "string" || req.body[key].length > 200 || (["name", "mobileNo"].includes(key) && !req.body[key].trim()))) {
+    return res.status(400).json({ success: false, message: "Provide valid profile fields." });
+  }
+  if (String(req.user._id) === String(req.params.id)) return res.status(403).json({ success: false, message: "Use your profile settings to update your own account." });
+  const patch = Object.fromEntries(keys.map((key) => [key, req.body[key].trim()]));
+  const user = await User.findOneAndUpdate(
+    { _id: req.params.id, organization: req.tenantId, role: { $in: ["employee", "manager"] } },
+    { $set: patch }, { new: true, runValidators: true }
+  ).select(safeSelect);
+  if (!user) return res.status(404).json({ success: false, message: "User not found or cannot be managed through this action" });
   res.json({ success: true, message: "User updated", data: user });
 });
 
 const deleteUser = asyncHandler(async (req, res) => {
-  const user = await User.findByIdAndUpdate(req.params.id, { isActive: false }, { new: true }).select(safeSelect);
+  if (String(req.user._id) === String(req.params.id)) return res.status(403).json({ success: false, message: "You cannot deactivate your own account." });
+  const user = await User.findOneAndUpdate({ _id: req.params.id, organization: req.tenantId, role: { $nin: ["superadmin", "super_admin", "platform_super_admin", "platform_support_admin", "platform_billing_admin"] } }, { $set: { isActive: false, refreshToken: null }, $inc: { refreshTokenVersion: 1 } }, { new: true }).select(safeSelect);
   if (!user) return res.status(404).json({ success: false, message: "User not found" });
   res.json({ success: true, message: "User deactivated", data: user });
 });
@@ -80,9 +91,12 @@ const assignRole = asyncHandler(async (req, res) => {
 });
 
 const adminResetPassword = asyncHandler(async (req, res) => {
-  const newPassword = req.body.password || crypto.randomBytes(8).toString("hex");
-  const user = await User.findById(req.params.id).select("+password");
+  const newPassword = req.body.password;
+  if (typeof newPassword !== "string" || newPassword.length < 12) return res.status(400).json({ success: false, message: "Provide a password of at least 12 characters." });
+  if (String(req.user._id) === String(req.params.id)) return res.status(403).json({ success: false, message: "Use the change-password action for your own account." });
+  const user = await User.findOne({ _id: req.params.id, organization: req.tenantId }).select("+password +refreshTokenVersion");
   if (!user) return res.status(404).json({ success: false, message: "User not found" });
+  if (["admin", "hr", "superadmin", "super_admin", "platform_super_admin", "platform_support_admin", "platform_billing_admin"].includes(String(user.role || "").toLowerCase())) return res.status(403).json({ success: false, message: "This account cannot be reset through this action." });
   user.password = newPassword;
   user.refreshToken = null;
   user.refreshTokenVersion = (user.refreshTokenVersion || 0) + 1;
@@ -90,15 +104,7 @@ const adminResetPassword = asyncHandler(async (req, res) => {
   user.lockUntil = undefined;
   await user.save();
 
-  if (req.body.emailUser !== false) {
-    await sendEmail({
-      to: user.email,
-      subject: "HRMS password reset",
-      html: `<p>Your HRMS password was reset by HR/Admin.</p><p>Temporary password: <b>${newPassword}</b></p>`
-    }).catch(() => {});
-  }
-
-  res.json({ success: true, message: "Password reset", tempPassword: req.body.password ? undefined : newPassword });
+  res.json({ success: true, message: "Password reset" });
 });
 
 module.exports = {

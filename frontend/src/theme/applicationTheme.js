@@ -10,7 +10,7 @@ export const createApplicationTheme = (
       mode: "light",
 
       primary: {
-        main: tokens.primary,
+        main: tokens.primaryButton,
         dark: tokens.primaryDark,
         light: tokens.primaryLight,
         contrastText: tokens.cardBg,
@@ -277,7 +277,7 @@ export const createApplicationTheme = (
         },
       },
 
-      MuiTableRow: { styleOverrides: { root: { height: 64, "&.MuiTableRow-hover:hover": { backgroundColor: tokens.hover } }, head: { height: "auto" } } },
+      MuiTableRow: { styleOverrides: { root: { height: 48, "&.MuiTableRow-hover:hover": { backgroundColor: tokens.hover } }, head: { height: "auto" } } },
 
       MuiDataGrid: {
         styleOverrides: {

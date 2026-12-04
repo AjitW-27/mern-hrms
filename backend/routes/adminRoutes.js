@@ -15,25 +15,27 @@ const {
   updateOrganization,
   getAuditLogs
 } = require("../controllers/adminController");
-const { protect, authorizeRoles } = require("../middleware/authMiddleware");
+const { protect, authorizeRoles, permit } = require("../middleware/authMiddleware");
+const { requireTenant } = require("../middleware/tenantContext");
 
 router.use(protect, authorizeRoles("superadmin", "admin", "hr"));
+const unavailable = (req, res) => res.status(503).json({ success: false, message: "This action is unavailable until tenant-safe administration is implemented." });
 
-router.get("/users", getUsers);
-router.post("/users", createUser);
-router.put("/users/:id", updateUser);
-router.delete("/users/:id", deleteUser);
-router.patch("/users/:id/role", assignRole);
+router.get("/users", requireTenant, getUsers);
+router.post("/users", requireTenant, unavailable);
+router.put("/users/:id", requireTenant, authorizeRoles("admin"), permit("users", "update"), require("../controllers/userController").updateUser);
+router.delete("/users/:id", requireTenant, deleteUser);
+router.patch("/users/:id/role", requireTenant, unavailable);
 
-router.get("/roles", getRoles);
-router.post("/roles", createRole);
-router.put("/roles/:id", updateRole);
-router.patch("/roles/:id/status", updateRoleStatus);
-router.delete("/roles/:id", deleteRole);
+router.get("/roles", requireTenant, unavailable);
+router.post("/roles", requireTenant, unavailable);
+router.put("/roles/:id", requireTenant, unavailable);
+router.patch("/roles/:id/status", requireTenant, unavailable);
+router.delete("/roles/:id", requireTenant, unavailable);
 
-router.get("/organization", getOrganization);
-router.put("/organization", updateOrganization);
+router.get("/organization", requireTenant, getOrganization);
+router.put("/organization", requireTenant, updateOrganization);
 
-router.get("/audit-logs", getAuditLogs);
+router.get("/audit-logs", requireTenant, getAuditLogs);
 
 module.exports = router;

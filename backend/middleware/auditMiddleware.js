@@ -7,6 +7,7 @@ const auditMiddleware = (req, res, next) => {
   res.json = (payload) => {
     if (req.user && ["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
       AuditLog.create({
+        organization: req.user.organization?._id || req.user.organization || null,
         actor: req.user._id,
         action: `${req.method} ${req.originalUrl}`,
         entityType: req.baseUrl || req.path,
@@ -16,7 +17,6 @@ const auditMiddleware = (req, res, next) => {
         metadata: {
           status: res.statusCode >= 400 ? "failed" : "success",
           durationMs: Date.now() - startedAt,
-          body: req.method === "DELETE" ? undefined : req.body,
           responseMessage: payload?.message
         }
       }).catch(() => { });

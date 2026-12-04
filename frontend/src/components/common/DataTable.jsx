@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Box, Checkbox, InputAdornment, Menu, MenuItem, Stack, LinearProgress, TableSortLabel, Typography } from "@mui/material";
-import { Add, DeleteOutline, EditOutlined, FileDownloadOutlined, FilterAltOutlined, RefreshOutlined, Search, ViewColumnOutlined, VisibilityOutlined } from "@mui/icons-material";
-import { Avatar, Badge, Button, Card, EmptyState, ErrorState, IconButton, Input, Pagination, SearchInput, Select, Skeleton } from "./UI";
+import { Box, Checkbox, InputAdornment, Menu, MenuItem, Stack, LinearProgress, TableSortLabel, Tooltip, Typography } from "@mui/material";
+import { Add, FileDownloadOutlined, FilterAltOutlined, MoreVert, RefreshOutlined, Search, ViewColumnOutlined, FirstPage, LastPage, ChevronLeft, ChevronRight } from "@mui/icons-material";
+import { Avatar, Badge, Button, Card, EmptyState, ErrorState, IconButton, Input, SearchInput, Select, Skeleton } from "./UI";
 import { colors } from "../../theme/designTokens";
 import { downloadBlob } from "../../lib/exportUtils";
 
@@ -9,9 +9,15 @@ const pathValue = (row, field) => String(field || "").split(".").reduce((value, 
 const textValue = value => value == null ? "" : typeof value === "object" ? value.fullName || value.name || value.title || JSON.stringify(value) : String(value);
 const titleCase = value => String(value || "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]/g, " ").replace(/\b\w/g, letter => letter.toUpperCase());
 const addLabel = value => String(value || "").replace(/^add(?=[A-Za-z])/, "Add ").replace(/([a-z])([A-Z])/g, "$1 $2");
+function RowActions({ row, onView, onEdit, onDelete, actions }) {
+  const [anchor, setAnchor] = useState(null);
+  const invoke = fn => { setAnchor(null); fn(row); };
+  return <><Tooltip title="Record actions"><IconButton size="small" aria-label="Record actions" aria-haspopup="menu" aria-expanded={Boolean(anchor)} onClick={event => setAnchor(event.currentTarget)}><MoreVert fontSize="small" /></IconButton></Tooltip><Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>{onView && <MenuItem onClick={() => invoke(onView)}>View</MenuItem>}{onEdit && <MenuItem onClick={() => invoke(onEdit)}>Edit</MenuItem>}{onDelete && <MenuItem onClick={() => invoke(onDelete)}>Delete</MenuItem>}{actions && <Box sx={{ px: 1 }}>{typeof actions === "function" ? actions(row) : actions}</Box>}</Menu></>;
+}
 export default function DataTable({ columns = [], rows = [], loading = false, error, onRetry, onRefresh, config = {}, searchValue, onSearchChange, searchPlaceholder = "Search records", page, onPageChange, rowsPerPage, onRowsPerPageChange, rowsPerPageOptions = [10, 25, 50, 100], totalCount, paginationMode = "client", pagination = true, toolbar = true, toolbarLeft, toolbarActions, filters, filterFields, onFilterChange, renderGrid, addBtn, onAddClick, actions, onView, onEdit, onDelete, emptyMessage = "Create a record or adjust your filters.", fill = true, minHeight, maxHeight, getRowId = row => row._id || row.id, rowSx, pageName, minWidth, ...props }) {
   const root = useRef(null);
-  const [height, setHeight] = useState(480), [query, setQuery] = useState(""), [localPage, setLocalPage] = useState(0), [size, setSize] = useState(25);
+  const [height, setHeight] = useState(400);
+  const [query, setQuery] = useState(""), [localPage, setLocalPage] = useState(0), [size, setSize] = useState(25);
   const [hidden, setHidden] = useState([]), [anchor, setAnchor] = useState(null), [filterOpen, setFilterOpen] = useState(false), [criteria, setCriteria] = useState({}), [sort, setSort] = useState({ field: "", direction: "asc" });
   const allRows = Array.isArray(rows) ? rows : [];
   const currentQuery = searchValue ?? query, currentSize = rowsPerPage ?? size;
@@ -40,18 +46,19 @@ export default function DataTable({ columns = [], rows = [], loading = false, er
     return textValue(value);
   };
   const total = server ? Number(totalCount ?? allRows.length) : filtered.length;
-  const pageCount = Math.max(1, Math.ceil(total / currentSize));
-  const currentPage = Math.min(page ?? localPage, pageCount - 1);
+  const pageCount = Math.ceil(total / currentSize);
+  const currentPage = Math.max(0, Math.min(page ?? localPage, pageCount - 1));
   const displayed = !pagination || server ? filtered : filtered.slice(currentPage * currentSize, (currentPage + 1) * currentSize);
   const changePage = (event, next) => { setLocalPage(next); onPageChange?.(event, next); };
   const changeSearch = value => { setQuery(value); setLocalPage(0); onSearchChange?.(value); };
   useLayoutEffect(() => {
     if (!fill || !root.current) return;
-    const main = root.current.closest("main");
-    const measure = () => { if (!root.current || !main) return; const offset = root.current.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop; setHeight(Math.max(420, main.clientHeight - offset - 12)); };
-    const observer = new ResizeObserver(measure); if (main) observer.observe(main); if (root.current.parentElement) observer.observe(root.current.parentElement);
-    window.addEventListener("resize", measure); measure(); return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
-  }, [fill, toolbarLeft, filters]);
+    const workspace = root.current.closest('[data-ui="page-content"]') || root.current.closest("main");
+    if (!workspace) return;
+    const measure = () => { if (!root.current) return; const available = workspace.getBoundingClientRect().bottom - root.current.getBoundingClientRect().top; setHeight(Math.max(320, Math.floor(available))); };
+    const observer = new ResizeObserver(measure); observer.observe(workspace); window.addEventListener("resize", measure); measure();
+    return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
+  }, [fill]);
   const exportRecords = () => {
     if (config.onExportClick) return config.onExportClick();
     const cell = value => '"' + textValue(value).replaceAll('"', '""') + '"';
@@ -63,7 +70,7 @@ export default function DataTable({ columns = [], rows = [], loading = false, er
   const buttonLabel = addBtn || config.addBtn;
   const add = onAddClick || config.onAddClick;
   const hasActions = Boolean(actions || onView || onEdit || onDelete);
-  return <Card ref={root} aria-label={pageName || "Records"} data-ui="data-table" {...props} sx={{ display: "flex", flexDirection: "column", minWidth: 0, minHeight: minHeight || (fill ? 420 : 220), height: fill ? height : undefined, maxHeight, overflow: "hidden", ...props.sx }}>
+  return <Card ref={root} aria-label={pageName || "Records"} data-ui="data-table" {...props} sx={{ display: "flex", flexDirection: "column", minWidth: 0, minHeight: minHeight || (fill ? 320 : undefined), height: fill ? height : undefined, maxHeight, flex: fill ? "0 0 auto" : undefined, overflow: "hidden", ...props.sx }}>
     {toolbar && <Stack data-ui="table-toolbar" direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={1.5} sx={{ p: 2, borderBottom: "1px solid " + colors.border, flexShrink: 0 }}>
       <Stack direction="row" alignItems="center" flexWrap="wrap" gap={1} sx={{ flex: "1 1 220px", minWidth: 0 }}>{toolbarLeft}<SearchInput value={currentQuery} onChange={event => changeSearch(event.target.value)} placeholder={searchPlaceholder} sx={{ maxWidth: 320, flex: "1 1 180px" }} InputProps={{ startAdornment: <InputAdornment position="start"><Search fontSize="small" /></InputAdornment> }} /></Stack>
       <Stack direction="row" alignItems="center" gap={0.5} flexWrap="wrap"><IconButton aria-label="Choose columns" title="Columns" onClick={event => setAnchor(event.currentTarget)}><ViewColumnOutlined fontSize="small" /></IconButton><IconButton aria-label="Refresh records" title="Refresh" disabled={loading || !retry} onClick={retry}><RefreshOutlined fontSize="small" /></IconButton><IconButton aria-label="Filter records" title="Filter" onClick={() => config.onFilterClick ? config.onFilterClick() : setFilterOpen(!filterOpen)}><FilterAltOutlined fontSize="small" /></IconButton><IconButton aria-label="Export records" title="Export CSV" disabled={loading || Boolean(error)} onClick={exportRecords}><FileDownloadOutlined fontSize="small" /></IconButton>{toolbarActions}{buttonLabel && <Button variant="primary" startIcon={<Add />} onClick={add} disabled={!add || loading}>{addLabel(buttonLabel)}</Button>}</Stack>
@@ -74,10 +81,10 @@ export default function DataTable({ columns = [], rows = [], loading = false, er
     <Box className="ui-table-scroll" sx={{ flex: 1, minHeight: 0, overflow: "auto", display: "flex", flexDirection: "column" }}>
       {renderGrid && !loading && !error && displayed.length ? renderGrid(displayed) : <table className="ui-table" style={{ minWidth: Math.max(availableColumns.reduce((sum, column) => sum + (column.minWidth || 130), 0) + (hasActions ? 120 : 0), minWidth || 400), flexShrink: 0 }}>
         <thead><tr>{availableColumns.map(column => <th key={column.field || column.id} style={{ textAlign: column.align || "left", width: column.width }}><TableSortLabel active={sort.field === column.field} direction={sort.direction} disabled={server || column.sortable === false} onClick={() => setSort({ field: column.field, direction: sort.field === column.field && sort.direction === "asc" ? "desc" : "asc" })}>{titleCase(column.headerName || column.label || column.field)}</TableSortLabel></th>)}{hasActions && <th style={{ textAlign: "right" }}>Actions</th>}</tr></thead>
-        <tbody>{loading ? Array.from({ length: Math.min(6, currentSize) }, (_, index) => <tr key={index}>{availableColumns.map((column, cell) => <td key={cell}><Skeleton width="85%" height={22} /></td>)}{hasActions && <td><Skeleton width={70} /></td>}</tr>) : error || !displayed.length ? null : displayed.map((row, index) => <tr key={getRowId(row) || index} style={rowSx?.(row)}>{availableColumns.map(column => <td key={column.field || column.id} style={{ textAlign: column.align || "left", ...column.cellStyle }}>{renderValue(row, column)}</td>)}{hasActions && <td style={{ textAlign: "right", whiteSpace: "nowrap" }}><Stack direction="row" spacing={0.5} justifyContent="flex-end" alignItems="center">{onView && <IconButton size="small" aria-label="View record" onClick={() => onView(row)}><VisibilityOutlined fontSize="small" /></IconButton>}{onEdit && <IconButton size="small" aria-label="Edit record" onClick={() => onEdit(row)}><EditOutlined fontSize="small" /></IconButton>}{onDelete && <IconButton size="small" color="error" aria-label="Delete record" onClick={() => onDelete(row)}><DeleteOutline fontSize="small" /></IconButton>}{typeof actions === "function" ? actions(row) : actions}</Stack></td>}</tr>)}</tbody>
+        <tbody>{loading ? Array.from({ length: Math.min(6, currentSize) }, (_, index) => <tr key={index}>{availableColumns.map((column, cell) => <td key={cell}><Skeleton width="85%" height={22} /></td>)}{hasActions && <td><Skeleton width={70} /></td>}</tr>) : error || !displayed.length ? null : displayed.map((row, index) => <tr key={getRowId(row) || index} style={rowSx?.(row)}>{availableColumns.map(column => <td key={column.field || column.id} style={{ textAlign: column.align || "left", ...column.cellStyle }}>{renderValue(row, column)}</td>)}{hasActions && <td style={{ textAlign: "right", whiteSpace: "nowrap" }}><RowActions row={row} onView={onView} onEdit={onEdit} onDelete={onDelete} actions={actions} /></td>}</tr>)}</tbody>
       </table>}
       {!loading && (error || !displayed.length) && <Box sx={{ position: "sticky", left: 0, width: "100%", flex: "1 0 240px", display: "flex", alignItems: "center", justifyContent: "center" }}>{error ? <ErrorState error={error} onRetry={retry} /> : <EmptyState description={emptyMessage} />}</Box>}
     </Box>
-    {pagination && <Stack data-ui="table-footer" direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={1} sx={{ p: 1.5, borderTop: "1px solid " + colors.border, flexShrink: 0 }}><Typography variant="caption">{total ? currentPage * currentSize + 1 : 0} to {Math.min((currentPage + 1) * currentSize, total)} of {total}</Typography><Stack direction="row" alignItems="center" spacing={1}><Select size="small" value={currentSize} onChange={event => { const next = Number(event.target.value); setSize(next); setLocalPage(0); onRowsPerPageChange?.(event); }} inputProps={{ "aria-label": "Rows per page" }}>{[...new Set([...rowsPerPageOptions, currentSize])].sort((a, b) => a - b).map(value => <MenuItem key={value} value={value}>{value} per page</MenuItem>)}</Select><Pagination page={currentPage + 1} count={pageCount} onChange={(event, next) => changePage(event, next - 1)} siblingCount={0} boundaryCount={1} /></Stack></Stack>}
+    {pagination && <Stack data-ui="table-footer" direction="row" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={1} sx={{ px: 1.5, py: 1, borderTop: "1px solid " + colors.border, flexShrink: 0 }}><Typography variant="caption">{error ? "Records unavailable" : total && displayed.length ? <>Showing {currentPage * currentSize + 1}{"\u2013"}{Math.min(currentPage * currentSize + displayed.length, total)} of {total} records</> : "0 records"}</Typography><Stack direction="row" alignItems="center" flexWrap="wrap" gap={0.5}><Typography variant="caption">Rows per page</Typography><Select size="small" value={currentSize} onChange={event => { const next = Number(event.target.value); setSize(next); setLocalPage(0); onRowsPerPageChange?.(event); }} inputProps={{ "aria-label": "Rows per page" }}>{[...new Set([...rowsPerPageOptions, currentSize])].sort((a, b) => a - b).map(value => <MenuItem key={value} value={value}>{value}</MenuItem>)}</Select><Typography variant="caption" aria-live="polite" sx={{ px: 1 }}>Page {pageCount ? currentPage + 1 : 0} of {pageCount}</Typography>{[["First page", FirstPage, 0, currentPage <= 0], ["Previous page", ChevronLeft, currentPage - 1, currentPage <= 0], ["Next page", ChevronRight, currentPage + 1, currentPage >= pageCount - 1], ["Last page", LastPage, pageCount - 1, currentPage >= pageCount - 1]].map(([label, Icon, next, disabled]) => <Tooltip key={label} title={label}><span><IconButton aria-label={label} disabled={loading || Boolean(error) || !pageCount || disabled} onClick={event => changePage(event, next)} sx={{ width: 30, height: 30, border: "1px solid " + colors.border }}><Icon fontSize="small" /></IconButton></span></Tooltip>)}</Stack></Stack>}
   </Card>;
 }

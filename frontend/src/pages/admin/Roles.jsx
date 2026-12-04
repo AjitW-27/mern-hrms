@@ -7,7 +7,6 @@ import EditRoundedIcon from "@mui/icons-material/EditRounded";
 import DeleteRoundedIcon from "@mui/icons-material/DeleteRounded";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import execReq from "../../lib/execReq";
-import PageHeader from "../../components/common/PageHeader";
 import DataGrid from "../../components/common/DataGrid";
 
 const defaultRoleForm = { name: "", code: "", description: "" };
@@ -97,11 +96,6 @@ const RoleEditor = ({ roles, onRefresh, loading, loadError }) => {
 
   return (
     <Box>
-      <PageHeader
-        title="Roles"
-        description="Create and manage role names and role status. Access permissions are managed separately."
-      />
-
       {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError("")}>{error}</Alert>}
 
       <Card>

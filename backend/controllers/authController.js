@@ -6,7 +6,7 @@ const Role = require("../models/roleModel");
 const { sendEmail } = require("../utils/emailService");
 const { createNotification } = require("../utils/notificationHelper");
 
-// ─── Generate Tokens ──────────────────────────────────────────────────────────
+// ─ Generate Tokens 
 const generateAccessToken = (id, role) =>
     jwt.sign({ id, role }, process.env.JWT_SECRET, {
         expiresIn: process.env.JWT_EXPIRE || "7d",
@@ -33,12 +33,20 @@ const sendVerificationEmail = async (user) => {
     }).catch(() => {});
 };
 
-// ─── REGISTER ────────────────────────────────────────────────────────────────
+// ─ REGISTER 
 const registerUser = async (req, res) => {
     try {
         const { name, email, password, mobileNo, department, role } = req.body;
 
-        // ── Validate required fields ──
+        // Registration availability check
+        if (process.env.REGISTRATION_ENABLED && process.env.REGISTRATION_ENABLED !== 'true') {
+            return res.status(503).json({
+                success: false,
+                code: 'REGISTRATION_UNAVAILABLE',
+                message: 'Registration is currently unavailable',
+            });
+        }
+ 
         if (!name || !email || !password || !mobileNo) {
             return res.status(400).json({
                 success: false,
@@ -46,7 +54,7 @@ const registerUser = async (req, res) => {
             });
         }
 
-        // ── Check duplicate email ──
+        //  Check duplicate email 
         const userExists = await User.findOne({ email: email.toLowerCase() });
         if (userExists) {
             return res.status(400).json({
@@ -55,18 +63,16 @@ const registerUser = async (req, res) => {
             });
         }
 
-        // ── Normalize role to lowercase & validate ──
-        const validRoles = ["admin", "hr", "manager", "employee"];
-        const normalizedRole = role ? role.toLowerCase() : "employee";
-
-        if (!validRoles.includes(normalizedRole)) {
+        //  Normalize role to lowercase & validate 
+        const normalizedRole = typeof role === "string" ? role.trim().toLowerCase() : "employee";
+        if (normalizedRole !== "employee") {
             return res.status(400).json({
                 success: false,
-                message: `Invalid role. Valid roles are: ${validRoles.join(", ")}`,
+                message: "Self-registration is available for employee accounts only.",
             });
         }
 
-        // ── Create user ──
+        //  Create user 
         const user = await User.create({
             name: name.trim(),
             email: email.toLowerCase().trim(),
@@ -76,7 +82,14 @@ const registerUser = async (req, res) => {
             role: normalizedRole,
         });
 
-        await sendVerificationEmail(user);
+        if (process.env.NODE_ENV !== 'test') {
+        try {
+            await sendVerificationEmail(user);
+        } catch (e) {
+            // Log but do not block registration
+            console.error('Email verification failed:', e.message);
+        }
+    }
 
         res.status(201).json({
             success: true,
@@ -93,12 +106,12 @@ const registerUser = async (req, res) => {
     }
 };
 
-// ─── LOGIN ───────────────────────────────────────────────────────────────────
+// ─ LOGIN ─
 const completeLogin = async (user, res) => {
         const accessToken = generateAccessToken(user._id, user.role);
         const refreshToken = generateRefreshToken(user._id, user.refreshTokenVersion || 0);
 
-        // ── Save refresh token & update login info ──
+        //  Save refresh token & update login info 
         user.refreshToken = refreshToken;
         user.lastLogin = new Date();
         user.loginCount = (user.loginCount || 0) + 1;
@@ -106,7 +119,7 @@ const completeLogin = async (user, res) => {
         user.lockUntil = undefined;
         await user.save({ validateBeforeSave: false });
 
-        // ── Get linked Employee & Role info if exists ──
+        //  Get linked Employee & Role info if exists 
         const employee = await Employee.findOne({ userId: user._id }).select(
             "employeeId department designation avatar"
         );
@@ -155,7 +168,7 @@ const loginUser = async (req, res) => {
             });
         }
 
-        // ── Find user with password ──
+        //  Find user with password 
         // The login form explicitly supports both an email address and employee
         // ID. Search both fields without changing the password verification path.
         const user = await User.findOne({
@@ -201,7 +214,7 @@ const loginUser = async (req, res) => {
     }
 };
 
-// ─── REFRESH TOKEN ───────────────────────────────────────────────────────────
+// ─ REFRESH TOKEN ─
 const refreshToken = async (req, res) => {
     try {
         const { refreshToken: token } = req.body;
@@ -238,7 +251,7 @@ const refreshToken = async (req, res) => {
     }
 };
 
-// ─── LOGOUT ──────────────────────────────────────────────────────────────────
+// ─ LOGOUT 
 const logout = async (req, res) => {
     try {
         await User.findByIdAndUpdate(req.user._id, { refreshToken: null });
@@ -248,7 +261,7 @@ const logout = async (req, res) => {
     }
 };
 
-// ─── GET PROFILE ─────────────────────────────────────────────────────────────
+// ─ GET PROFILE ─
 const getProfile = async (req, res) => {
     try {
         const user = await User.findById(req.user._id);
@@ -267,7 +280,7 @@ const getProfile = async (req, res) => {
     }
 };
 
-// ─── UPDATE PROFILE ───────────────────────────────────────────────────────────
+// ─ UPDATE PROFILE ─
 const updateProfile = async (req, res) => {
     try {
         const { name, mobileNo } = req.body;
@@ -288,7 +301,7 @@ const updateProfile = async (req, res) => {
     }
 };
 
-// ─── CHANGE PASSWORD ─────────────────────────────────────────────────────────
+// ─ CHANGE PASSWORD ─
 const changePassword = async (req, res) => {
     try {
         const { currentPassword, newPassword } = req.body;
@@ -309,7 +322,7 @@ const changePassword = async (req, res) => {
     }
 };
 
-// ─── FORGOT PASSWORD ──────────────────────────────────────────────────────────
+// ─ FORGOT PASSWORD 
 const forgotPassword = async (req, res) => {
     try {
         const { email } = req.body;
@@ -347,7 +360,7 @@ const forgotPassword = async (req, res) => {
     }
 };
 
-// ─── RESET PASSWORD ───────────────────────────────────────────────────────────
+// ─ RESET PASSWORD ─
 const resetPassword = async (req, res) => {
     try {
         const hashedToken = crypto
@@ -358,7 +371,7 @@ const resetPassword = async (req, res) => {
         const user = await User.findOne({
             resetPasswordToken: hashedToken,
             resetPasswordExpire: { $gt: Date.now() },
-        });
+        }).select("+resetPasswordToken +resetPasswordExpire +refreshTokenVersion");
 
         if (!user)
             return res
@@ -383,11 +396,11 @@ const resetPassword = async (req, res) => {
     }
 };
 
-// ─── GET ALL USERS (Admin only) ───────────────────────────────────────────────
+// ─ GET ALL USERS (Admin only) ─
 const getUsers = async (req, res) => {
     try {
         const { role, isActive, page = 1, limit = 20 } = req.query;
-        const filter = {};
+        const filter = { organization: req.tenantId };
         if (role) filter.role = role.toLowerCase();
         if (isActive !== undefined) filter.isActive = isActive === "true";
 
@@ -405,16 +418,25 @@ const getUsers = async (req, res) => {
     }
 };
 
-// ─── TOGGLE USER STATUS ───────────────────────────────────────────────────────
+// ─ TOGGLE USER STATUS ─
 const toggleUserStatus = async (req, res) => {
     try {
-        const user = await User.findById(req.params.id);
+        if (String(req.user._id) === String(req.params.id)) return res.status(403).json({ success: false, message: "You cannot change your own account status." });
+        const user = await User.findOne({ _id: req.params.id, organization: req.tenantId }).select("+refreshTokenVersion");
         if (!user)
             return res
                 .status(404)
                 .json({ success: false, message: "User not found" });
 
+        if (["superadmin", "super_admin", "platform_super_admin", "platform_support_admin", "platform_billing_admin"].includes(String(user.role || "").toLowerCase())) {
+            return res.status(403).json({ success: false, message: "This account cannot be managed through company administration." });
+        }
+
         user.isActive = !user.isActive;
+        if (!user.isActive) {
+            user.refreshToken = null;
+            user.refreshTokenVersion = (user.refreshTokenVersion || 0) + 1;
+        }
         await user.save({ validateBeforeSave: false });
 
         res.json({
@@ -433,7 +455,7 @@ const verifyEmail = async (req, res) => {
         const user = await User.findOne({
             emailVerificationToken: hashedToken,
             emailVerificationExpire: { $gt: Date.now() },
-        }).select("+emailVerificationToken");
+        }).select("+emailVerificationToken +emailVerificationExpire");
 
         if (!user) return res.status(400).json({ success: false, message: "Invalid or expired verification token" });
 
@@ -453,7 +475,14 @@ const resendVerificationEmail = async (req, res) => {
         const user = await User.findOne({ email: req.body.email?.toLowerCase() });
         if (!user) return res.status(404).json({ success: false, message: "User not found" });
         if (user.emailVerified) return res.json({ success: true, message: "Email is already verified" });
-        await sendVerificationEmail(user);
+        if (process.env.NODE_ENV !== 'test') {
+        try {
+            await sendVerificationEmail(user);
+        } catch (e) {
+            // Log but do not block registration
+            console.error('Email verification failed:', e.message);
+        }
+    }
         res.json({ success: true, message: "Verification email sent" });
     } catch (error) {
         res.status(500).json({ success: false, message: error.message });

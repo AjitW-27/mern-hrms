@@ -155,6 +155,7 @@ const rateLimit = require("express-rate-limit");
 const cron = require("node-cron");
 const path = require("path");
 const logger = require("./utils/logger");
+const safeRequestPath = require("./utils/safeRequestPath");
 const { errorHandler, notFound } = require("./middleware/errorMiddleware");
 const auditMiddleware = require("./middleware/auditMiddleware");
 const swaggerSpec = require("./docs/swagger");
@@ -259,8 +260,10 @@ app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(mongoSanitize());
+// Do not log query strings, reset/verification tokens, or Referer headers.
+morgan.token("safe-path", req => safeRequestPath(req.originalUrl));
 app.use(
-    morgan("combined", {
+    morgan(':remote-addr - :remote-user [:date[clf]] ":method :safe-path HTTP/:http-version" :status :res[content-length] ":user-agent"', {
         stream: {
             write: (msg) => logger.info(msg.trim()),
         },
@@ -268,8 +271,10 @@ app.use(
 );
 app.use(auditMiddleware);
 
-// Static files for uploads
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+// Only profile image directories are public. Documents and miscellaneous
+// uploads must not be exposed by an unauthenticated static file server.
+app.use("/uploads/avatars", express.static(path.join(__dirname, "uploads", "avatars")));
+app.use("/uploads/employees", express.static(path.join(__dirname, "uploads", "employees")));
 app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // ─── API Routes ───────────────────────────────────────────────────────────────

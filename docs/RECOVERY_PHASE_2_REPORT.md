@@ -1,0 +1,20 @@
+# Recovery phase 2 progress
+
+**Incomplete; not ready for production.** This batch removed the application-database fallback from the integration test harness and made a limited start on membership and user reads. It does not establish multi-tenant security.
+
+Files changed: `backend/__tests__/helpers/disposableMongo.js`, `functionalFixes.integration.test.js`, `departmentTenant.integration.test.js`, `backend/scripts/runIsolatedTests.js`, `backend/package.json`, `backend/models/organizationModel.js`, `backend/models/userModel.js`, `backend/middleware/tenantContext.js`, `backend/controllers/adminController.js`, `backend/controllers/authController.js`, `backend/controllers/userController.js`, `backend/routes/adminRoutes.js`, `backend/routes/authRoutes.js`, `backend/routes/userRoutes.js`, `backend/routes/leaveRoutes.js`, and the recovery tracker and audit documents.
+
+- `backend/__tests__/helpers/disposableMongo.js` starts a private local MongoDB instance with a random database name and verifies the connected loopback host and name. The integration suites do not use `MONGO_URI`, `TEST_MONGO_URI`, or `.env`, and do not call `dropDatabase`. They are skipped without a binary; `npm run test:integration` explicitly fails without one. Stopping the owned instance removes its own temporary files.
+- `organizationModel.js`, `userModel.js`, and `tenantContext.js` add an organization active flag and membership status and reject suspended memberships or disabled organizations **on routes invoking `requireTenant`**. The existing organization reference is not a secure membership lifecycle, and protected endpoints without that middleware are still unsafe.
+- The read endpoints `GET /api/admin/users`, `GET /api/users`, `GET /api/users/:id`, and `GET /api/auth/users` filter by the requesting user's organization. Employee references are not populated by these reads because employee ownership remains unverified. Client-provided tenant filters are not used.
+- No role endpoint or user write endpoint was secured in this batch. User creation, update, deactivation and role assignment have cross-tenant and privilege-escalation risks. Role caches and global role administration remain unscoped. Platform and company roles are not separated.
+- Employee ownership, ID allocation, provisioning, department head/statistics restoration, migration tooling and frontend changes remain unimplemented. Existing employee and department global indexes are unchanged; no migration or index removal was run. Existing records need explicit reviewed ownership mapping.
+- Public self-registration remains disabled. No production data or external credentials were modified.
+
+## Verification and continuation
+
+On Windows PowerShell, from `backend`, set `$env:HRMS_TEST_MONGOD_BINARY='C:\Program Files\MongoDB\Server\8.0\bin\mongod.exe'` and run `npm test -- --runInBand` or `npm run test:integration`. The targeted department/membership/user-read and access control tests passed against a disposable database; complete-suite results are recorded in the audit. No mock-only test is claimed as tenant-isolation proof for other endpoints.
+
+Latest checks: backend `npm test -- --runInBand` with the local test binary: **15 suites, 100 tests passed**; `npm run test:integration` without the binary: expected exit 1. Frontend `npm test`: **8 passed, 3 failed**; frontend `npm run lint`: 0 errors and 16 warnings; frontend `npm run build`: passed. The leave-cancellation route was adjusted to use its self-service permission while retaining its existing owner/privileged check, fixing a regression from the previous RBAC change; leave tenant isolation remains unresolved.
+
+Next: secure every user write route, privileged assignment, role administration and tenant-aware permission caches; add adversarial two-company tests for all alternate routes. Only then implement employee ownership, reference validation and organization-scoped ID concurrency, restore department features, and prepare a dry-run-first migration with approved rollback. Fix the known frontend test failures and verify the complete suite after each coherent batch.

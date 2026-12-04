@@ -2,8 +2,9 @@ const express = require("express");
 const router = express.Router();
 const { protect, authorize, permit } = require("../middleware/authMiddleware");
 const controller = require("../controllers/organizationController");
+const { requireTenant } = require("../middleware/tenantContext");
 
-router.use(protect);
+router.use(protect, requireTenant);
 
 router
   .route("/")

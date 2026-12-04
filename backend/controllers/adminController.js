@@ -42,7 +42,7 @@ const getUsers = asyncHandler(async (req, res) => {
   const role = String(req.query.role || "").trim().toLowerCase();
   const isActive = req.query.isActive;
 
-  const query = {};
+  const query = { organization: req.tenantId };
   if (search) {
     query.$or = [
       { name: { $regex: search, $options: "i" } },
@@ -64,7 +64,6 @@ const getUsers = asyncHandler(async (req, res) => {
       .skip(skip)
       .limit(limit)
       .populate("organization", "name code")
-      .populate("employeeRef", "employeeId fullName designation department avatar")
       .lean()
   ]);
 
@@ -180,13 +179,18 @@ const updateUser = asyncHandler(async (req, res) => {
 });
 
 const deleteUser = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.params.id);
+  if (String(req.user._id) === String(req.params.id)) return res.status(403).json({ success: false, message: "You cannot deactivate your own account." });
+  const user = await User.findOne({ _id: req.params.id, organization: req.tenantId }).select("+refreshTokenVersion");
   if (!user) {
     return res.status(404).json({ success: false, message: "User not found" });
   }
 
+  if (["superadmin", "super_admin", "platform_super_admin", "platform_support_admin", "platform_billing_admin"].includes(String(user.role || "").toLowerCase())) return res.status(403).json({ success: false, message: "This account cannot be managed through company administration." });
+
   const before = user.toObject();
   user.isActive = false;
+  user.refreshToken = null;
+  user.refreshTokenVersion = (user.refreshTokenVersion || 0) + 1;
   await user.save();
 
   await audit({
@@ -372,33 +376,11 @@ const updateRoleStatus = asyncHandler(async (req, res) => {
 });
 
 const getOrganization = asyncHandler(async (req, res) => {
-  const org = await Organization.findOne().sort({ createdAt: -1 }).lean();
+  const org = await Organization.findById(req.tenantId).lean();
   res.json({ success: true, data: org });
 });
 
-const updateOrganization = asyncHandler(async (req, res) => {
-  let org = await Organization.findOne();
-  if (!org) {
-    org = await Organization.create(req.body);
-  } else {
-    const before = org.toObject();
-    Object.assign(org, req.body);
-    await org.save();
-
-    await audit({
-      actor: req.user?._id,
-      action: "update",
-      entityType: "Organization",
-      entityId: org._id,
-      before,
-      after: org.toObject(),
-      metadata: { module: "organizations" },
-      req
-    });
-  }
-
-  res.json({ success: true, data: org });
-});
+const updateOrganization = require("./organizationController").updateOrganization;
 
 const getAuditLogs = asyncHandler(async (req, res) => {
   const page = Math.max(parseInt(req.query.page || "1", 10), 1);
@@ -407,7 +389,7 @@ const getAuditLogs = asyncHandler(async (req, res) => {
   const action = String(req.query.action || "").trim();
   const search = String(req.query.search || "").trim();
 
-  const query = {};
+  const query = { organization: req.tenantId };
   if (entityType) query.entityType = entityType;
   if (action) query.action = action;
   if (search) query.$or = [

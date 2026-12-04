@@ -68,6 +68,7 @@ const userSchema = new mongoose.Schema({
         default: null,
         set: value => value === "" ? null : value,
     },
+    membershipStatus: { type: String, enum: ["active", "suspended"], default: "active" },
 
     employeeRef: {
         type: mongoose.Schema.Types.ObjectId,
@@ -104,6 +105,11 @@ const userSchema = new mongoose.Schema({
         select: false,
         default: 0,
     },
+    resetPasswordToken: { type: String, select: false },
+    resetPasswordExpire: { type: Date, select: false },
+    emailVerificationToken: { type: String, select: false },
+    emailVerificationExpire: { type: Date, select: false },
+    emailVerified: { type: Boolean, default: false },
     failedLoginAttempts: {
         type: Number,
         default: 0,

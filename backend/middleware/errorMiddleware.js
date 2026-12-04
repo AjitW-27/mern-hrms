@@ -1,4 +1,5 @@
 const logger = require("../utils/logger");
+const safeRequestPath = require("../utils/safeRequestPath");
 
 const notFound = (req, res, next) => {
     const error = new Error("Route not found");
@@ -60,7 +61,7 @@ const errorHandler = (err, req, res, next) => {
 
     // Log complete error internally
     logger.error(
-        `${statusCode} - ${err.message} - ${req.originalUrl} - ${req.method} - ${req.ip}`
+        `${statusCode} - ${err.message} - ${safeRequestPath(req.originalUrl)} - ${req.method} - ${req.ip}`
     );
 
     // NEVER send stack trace to client

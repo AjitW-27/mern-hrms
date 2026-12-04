@@ -35,4 +35,5 @@ const attendanceSchema = new mongoose.Schema({
 // Compound index to prevent duplicate records per employee per day
 attendanceSchema.index({ employeeId: 1, date: 1 }, { unique: true });
 
+attendanceSchema.plugin(require('../middleware/tenantIsolation.plugin'));
 module.exports = mongoose.model("Attendance", attendanceSchema);

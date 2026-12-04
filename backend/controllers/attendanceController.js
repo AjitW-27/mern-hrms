@@ -4,11 +4,20 @@ const { Holiday } = require("../models/otherModel");
 const { createNotification } = require("../utils/notificationHelper");
 const asyncHandler = require("../utils/asyncHandler");
 
+const managerAttendanceFilter = async (userId) => {
+    const manager = await Employee.findOne({ userId }).select("_id").lean();
+    if (!manager) return { employeeId: { $in: [] } };
+    const reports = await Employee.find({ reportsTo: manager._id, isActive: true }).select("_id").lean();
+    return { employeeId: { $in: reports.map((employee) => employee._id) } };
+};
+
 const getAttendance = asyncHandler(async (req, res) => {
     const { date, month, year, employeeId, status, page = 1, limit = 50 } = req.query;
-    const filter = {};
+    const filter = req.userRole === "manager"
+        ? await managerAttendanceFilter(req.user._id)
+        : {};
 
-    if (employeeId) filter.employeeId = employeeId;
+    if (employeeId && req.userRole !== "manager") filter.employeeId = employeeId;
     if (status) filter.status = status;
 
     if (date) {

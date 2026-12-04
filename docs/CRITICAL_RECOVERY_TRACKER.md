@@ -1,0 +1,33 @@
+# Critical recovery tracker
+
+The application is **not safe for multiple tenants**. This tracker records scoped batches only; a scoped endpoint does not establish security for the rest of a module. Do not onboard independent companies. Legacy records with unknown ownership must not be assigned automatically.
+
+| Module | Ownership | Reads | Writes | Object authorization | Integration test | Status and remaining issues |
+|---|---|---|---|---|---|---|
+| Organizations and audit | Existing user reference | Selected routes scoped | Selected organization routes scoped | Selected routes | Disposable MongoDB tests for disabled organization, suspended membership and nonexistent organization | IN PROGRESS: `tenantContext.js` checks membership status and organization existence on routes using it; authentication does not yet enforce it globally and assignment remains unsafe |
+| Departments | `departmentModel.js` organization field | `/api/departments` scoped | CRUD scoped to authenticated reference | Direct ID update/delete scoped; client ownership ignored | 2 tests on disposable local MongoDB plus 4 mocked controller tests, passed | IN PROGRESS: employee ownership and department heads remain unresolved; `departmentController.js`, `departmentTenant.integration.test.js`. Legacy rows without ownership are excluded. Existing global unique indexes still constrain names/codes across companies. |
+| Users and roles | Partial | User list routes and `/api/users/:id` scoped | Legacy `/api/auth/users/:id/toggle-status` scoped; other writes global | Incomplete | Disposable MongoDB tests cover user reads and status-toggle isolation | IN PROGRESS: other user writes, role CRUD, privilege escalation, cache and membership administration remain unsafe; do not expose to independent tenants |
+| Employees and documents | Missing | Global | Global | Incomplete | Not run | NOT STARTED: ownership, relationships, secure storage and downloads |
+| Attendance and shifts | Missing/partial | Global | Global | Incomplete | Not run | NOT STARTED: scope data, aggregation and jobs |
+| Leave | Missing | Global | Global | Incomplete | Not run | NOT STARTED: scope approval, balance and documents |
+| Payroll, payslips, salary structures and expenses | Missing | Global | Global | Incomplete | Not run | NOT STARTED: ownership, financial and file authorization |
+| Recruitment, designations and branches | Partial | Global | Global | Incomplete | Not run | NOT STARTED: relationships and enterprise controllers |
+| Performance, goals, training and assets | Missing | Global | Global | Incomplete | Not run | NOT STARTED: scope all CRUD and relationships |
+| Notifications and communication | Missing | Global | Global | Incomplete | Not run | NOT STARTED: socket events, rooms and recipients |
+| Reports and dashboards | Missing | Global | Global | Incomplete | Not run | NOT STARTED: aggregates, exports and permissions |
+| AI assistant | Missing | Global | N/A | Incomplete | Not run | NOT STARTED: scope tools and history |
+| Settings, background jobs and file storage | Missing | Global | Global | Incomplete | Not run | NOT STARTED: tenant configuration, schedules and private storage |
+
+## Continuation
+
+The department boundary has limited integration coverage. Next, secure membership assignment and user/role administration; then implement employee ownership, validate department-head references and restore department statistics. Existing records require a reviewed ownership migration and a plan for old global unique indexes; no migration has run. Use an explicitly configured isolated test database; never infer permission to use an application `.env` database for destructive tests. Continue module by module with real two-tenant integration tests.
+
+Latest batch: `PUT /api/auth/users/:id/toggle-status` requires an active tenant, uses a tenant-scoped target lookup, rejects self-status changes and protected platform/legacy super-administrator targets, and clears refresh state when deactivating. A disposable MongoDB test covers cross-company target rejection, self-change rejection and deactivation. Existing access tokens are rejected while the account is inactive but are not version-checked and may work again after reactivation until expiry. This does not protect the alternate `/api/admin/users` and `/api/users` mutation endpoints, which remain the immediate next task.
+
+Ajit HRMS batch: `POST /api/users/:id/reset-password` now requires tenant context and the admin role, restricts the target to the caller's organization, refuses self and privileged targets, requires an explicit password of at least 12 characters, removes plaintext password emails and responses, and revokes refresh state. The existing temporary-password email workflow is therefore unavailable; a verified invitation/reset workflow remains to be implemented. Real two-organization integration tests cover cross-tenant and self-target rejection and a successful reset, but other user mutation paths and access-token revocation remain unsafe. Core application branding now displays Ajit HRMS and the Ajit AI label; the requested new global palette and broader rebrand are not yet complete.
+
+Current batch: `DELETE /api/users/:id` and `DELETE /api/admin/users/:id` now require tenant context, scope targets by organization, reject self-deactivation and legacy/platform super-admin targets, and clear refresh state. Real two-company tests cover cross-company and self-target rejection. User creation, editing, role assignment, employee linking and role administration remain unscoped; access tokens still lack version checks. The frontend has an indigo primary palette, navy sidebar and centralized dashboard colors. Full redesign and visual verification are not complete.
+
+Test harness: the two integration suites now start an isolated local mongod with `HRMS_TEST_MONGOD_BINARY`, a random database name and loopback identity verification. They do not use application URIs or issue `dropDatabase`. Without the binary configuration the default Jest run skips integration suites; `npm run test:integration` fails explicitly. In PowerShell, run `$env:HRMS_TEST_MONGOD_BINARY='C:\Program Files\MongoDB\Server\8.0\bin\mongod.exe'` followed by `npm run test:integration` from `backend`. Ensure the path names a trusted local MongoDB executable.
+
+On this batch, `permit` now applies built-in permission defaults when editable RBAC is disabled and denies unknown roles in that mode; it no longer grants every explicit permission. `authorize` still follows its existing role restrictions and optional matrix behavior. Global role data, administrative privilege assignment and other security gaps remain.

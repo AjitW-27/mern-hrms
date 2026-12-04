@@ -1,8 +1,22 @@
 import { branding } from "../../config/branding";
-import { Input as TextField, Button, IconButton, Select } from "../../components/common/UI";
+import {
+  Input as TextField,
+  Button,
+  IconButton,
+  Select,
+} from "../../components/common/UI";
 import { colors as themeColors } from "../../theme/designTokens";
 import React, { useState } from "react";
-import { Box, Typography, InputAdornment, MenuItem, FormControl, FormHelperText, Alert, CircularProgress } from "@mui/material";
+import {
+  Box,
+  Typography,
+  InputAdornment,
+  MenuItem,
+  FormControl,
+  FormHelperText,
+  Alert,
+  CircularProgress,
+} from "@mui/material";
 
 import {
   PersonOutline as PersonOutlineIcon,
@@ -234,6 +248,8 @@ const Register = () => {
   };
 
   // Select styles
+
+
   const selectStyles = {
     height: "54px",
     borderRadius: "4px",
@@ -268,12 +284,13 @@ const Register = () => {
 
   return (
     <Box
+      className="auth-page"
       sx={{
         width: "100vw",
         height: "100vh",
         minHeight: "100vh",
         overflow: "hidden",
-        background: themeColors.hover,
+       // background: themeColors.hover,
 
         display: "grid",
 
@@ -313,6 +330,7 @@ const Register = () => {
             objectPosition: "center",
           }}
         />
+      
       </Box>
 
       {/* =====================================================
@@ -394,7 +412,7 @@ const Register = () => {
             >
               {/* Back Button */}
 
-              <IconButton
+              {/* <IconButton
                 onClick={() => navigate("/")}
                 sx={{
                   position: "absolute",
@@ -412,7 +430,7 @@ const Register = () => {
                 }}
               >
                 <KeyboardBackspaceOutlinedIcon />
-              </IconButton>
+              </IconButton> */}
 
               {/* Header Content */}
 
@@ -437,10 +455,17 @@ const Register = () => {
                     justifyContent: "center",
 
                     background:
-                      "linear-gradient(135deg, " + themeColors.info + " 0%, " + themeColors.info + " 100%)",
+                      "linear-gradient(135deg, " +
+                      themeColors.info +
+                      " 0%, " +
+                      themeColors.info +
+                      " 100%)",
 
                     boxShadow:
-                      "0 4px 6px -1px " + themeColors.overlay3 + ", 0 2px 4px -2px " + themeColors.overlay2,
+                      "0 4px 6px -1px " +
+                      themeColors.overlay3 +
+                      ", 0 2px 4px -2px " +
+                      themeColors.overlay2,
 
                     mb: 1.5,
                   }}
@@ -514,6 +539,18 @@ const Register = () => {
                 gap: 2,
               }}
             >
+              <Typography
+                sx={{
+                  color: themeColors.textMuted,
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  letterSpacing: ".08em",
+                  textTransform: "uppercase",
+                  pt: 0.5,
+                }}
+              >
+                Personal
+              </Typography>
               {/* Full Name */}
 
               <Box>
@@ -605,6 +642,19 @@ const Register = () => {
                   gap: 1.5,
                 }}
               >
+                <Typography
+                  sx={{
+                    gridColumn: "1 / -1",
+                    color: themeColors.textMuted,
+                    fontSize: "12px",
+                    fontWeight: 700,
+                    letterSpacing: ".08em",
+                    textTransform: "uppercase",
+                    mt: 0.5,
+                  }}
+                >
+                  Work
+                </Typography>
                 <Box>
                   <Typography
                     sx={{
@@ -854,11 +904,6 @@ const Register = () => {
                   >
                     <MenuItem value="employee">Employee</MenuItem>
 
-                    <MenuItem value="hr">HR</MenuItem>
-
-                    <MenuItem value="manager">Manager</MenuItem>
-
-                    <MenuItem value="admin">Admin</MenuItem>
                   </Select>
 
                   {errors.role && (
@@ -879,6 +924,18 @@ const Register = () => {
                     fontWeight: 600,
                   }}
                 >
+                  <span
+                    style={{
+                      display: "block",
+                      color: themeColors.textMuted,
+                      fontSize: "12px",
+                      letterSpacing: ".08em",
+                      textTransform: "uppercase",
+                      marginBottom: 8,
+                    }}
+                  >
+                    Security
+                  </span>
                   Password *
                 </Typography>
 
@@ -1011,7 +1068,12 @@ const Register = () => {
 
                 borderRadius: "4px",
 
-                background: "linear-gradient(90deg, " + themeColors.info + " 0%, " + themeColors.info + " 100%)",
+                background:
+                  "linear-gradient(90deg, " +
+                  themeColors.info +
+                  " 0%, " +
+                  themeColors.info +
+                  " 100%)",
 
                 color: themeColors.cardBg,
 
@@ -1021,7 +1083,10 @@ const Register = () => {
                 textTransform: "none",
 
                 boxShadow:
-                  "0 4px 6px -1px " + themeColors.overlay3 + ", 0 2px 4px -2px " + themeColors.overlay2,
+                  "0 4px 6px -1px " +
+                  themeColors.overlay3 +
+                  ", 0 2px 4px -2px " +
+                  themeColors.overlay2,
 
                 transition: "all 0.2s ease",
 
@@ -1029,7 +1094,10 @@ const Register = () => {
                   background: themeColors.info,
 
                   boxShadow:
-                    "0 10px 15px -3px " + themeColors.overlay5 + ", 0 4px 6px -4px " + themeColors.overlay1,
+                    "0 10px 15px -3px " +
+                    themeColors.overlay5 +
+                    ", 0 4px 6px -4px " +
+                    themeColors.overlay1,
 
                   transform: "translateY(-1px)",
                 },
@@ -1100,7 +1168,8 @@ const Register = () => {
                 pb: 1,
               }}
             >
-{new Date().getFullYear()} {branding.appName}. All rights reserved.
+              {new Date().getFullYear()} {branding.appName}. All rights
+              reserved.
             </Typography>
           </Box>
         </Box>

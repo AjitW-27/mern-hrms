@@ -15,7 +15,7 @@ const audit = async ({
     if (!actor || !action || !entityType) return null;
 
     return await AuditLog.create({
-      organization,
+      organization: organization || req?.user?.organization?._id || req?.user?.organization || null,
       actor,
       action,
       entityType,

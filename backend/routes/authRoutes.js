@@ -2,14 +2,18 @@
 const express = require("express");
 const router = express.Router();
 const {
-    registerUser, loginUser, refreshToken, logout,
+    loginUser, refreshToken, logout,
     getProfile, updateProfile, changePassword,
     forgotPassword, resetPassword, verifyEmail, resendVerificationEmail,
-    getUsers, toggleUserStatus
+    getUsers, toggleUserStatus,
+    registerUser
 } = require("../controllers/authController");
 const { protect, authorize } = require("../middleware/authMiddleware");
 const upload = require("../middleware/uploadMiddleware");
+const { requireTenant } = require("../middleware/tenantContext");
 
+// The legacy registration flow does not enforce verified email or tenant
+// membership before login, so it cannot safely provision accounts.
 router.post("/register", registerUser);
 router.post("/login", loginUser);
 const googleAuth = require("../controllers/googleAuthController");
@@ -29,7 +33,7 @@ router.put("/profile", (req, res, next) => { req.uploadFolder = "avatars"; next(
 router.put("/change-password", changePassword);
 
 // Admin only
-router.get("/users", authorize("admin", "hr"), getUsers);
-router.put("/users/:id/toggle-status", authorize("admin"), toggleUserStatus);
+router.get("/users", authorize("admin", "hr"), requireTenant, getUsers);
+router.put("/users/:id/toggle-status", authorize("admin"), requireTenant, toggleUserStatus);
 
 module.exports = router;

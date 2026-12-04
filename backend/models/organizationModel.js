@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const organizationSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
+    isActive: { type: Boolean, default: true },
     legalName: { type: String, trim: true },
     code: { type: String, required: true, unique: true, uppercase: true, trim: true },
     industry: { type: String, trim: true },

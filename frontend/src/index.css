@@ -1,12 +1,14 @@
 @tailwind utilities;
 
 .ui-table { width: 100%; border-collapse: collapse; text-align: left; color: var(--text-primary); font-size: 13px; }
-.ui-table thead { height: 48px; }
-.ui-table th { position: sticky; top: 0; z-index: 2; background: var(--table-header); font-weight: 600; padding: 12px 16px; white-space: nowrap; border-bottom: 1px solid var(--border); }
-.ui-table td { height: 60px; padding: 12px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; overflow-wrap: anywhere; }
+.ui-table thead { height: 44px; }
+.ui-table th { position: sticky; top: 0; z-index: 2; background: var(--table-header); font-weight: 600; padding: 8px 16px; white-space: nowrap; border-bottom: 1px solid var(--border); }
+.ui-table td { height: 48px; padding: 6px 16px; border-bottom: 1px solid var(--border); vertical-align: middle; overflow-wrap: anywhere; }
 .ui-table tbody tr:hover { background: var(--hover); }
 .ui-table tbody tr:last-child td { border-bottom: 0; }
-.ui-table-scroll { scrollbar-gutter: stable; }
+.ui-table-scroll { scrollbar-width: thin; min-height: 0; }
+.sidebar-navigation { overflow-y: auto; overflow-x: hidden; min-height: 0; scrollbar-width: none; -ms-overflow-style: none; }
+.sidebar-navigation::-webkit-scrollbar { display: none; }
 
 * {
   box-sizing: border-box;
@@ -31,6 +33,21 @@ body {
   color: var(--navy-dark);
   font-family: inherit;
 }
+
+body, button, input, select, textarea, .recharts-wrapper { font-family: var(--font-family); font-variant-numeric: tabular-nums; }
+.auth-page { min-height: 100dvh !important; overflow: auto !important; background: var(--page-bg) !important; }
+.auth-page .MuiOutlinedInput-root, .auth-page .MuiSelect-root { min-height: 48px !important; height: 48px !important; border-radius: 4px !important; }
+.auth-page .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline, .auth-page .MuiSelect-root.Mui-focused fieldset { border-color: var(--primary) !important; box-shadow: 0 0 0 3px var(--primary-soft); }
+.auth-page .MuiButton-root { border-radius: 4px !important; }
+.auth-page .MuiIconButton-root { border-radius: 4px !important; }
+.auth-brand-panel { position:absolute; inset:auto 9% 10%; max-width:510px; color:var(--card-bg); z-index:1; }
+.auth-brand-panel::before { content:""; position:fixed; inset:0 35% 0 0; background:linear-gradient(125deg, var(--primary), var(--text-primary)); z-index:-1; opacity:.82; }
+.auth-brand-panel h1 { margin:8px 0 12px; font-size:30px; line-height:1.25; }
+.auth-brand-panel p { max-width:440px; line-height:1.7; }
+.auth-brand-panel .auth-brand-kicker { font-size:13px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; }
+.auth-brand-panel ul { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; padding:0; margin:24px 0 0; list-style:none; font-size:12px; font-weight:600; }
+.auth-brand-panel li::before { content:"✓ "; color:var(--primary); background:var(--card-bg); border-radius:50%; padding:0 2px; margin-right:5px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 button,
 input,
 textarea,

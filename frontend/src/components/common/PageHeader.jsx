@@ -1,5 +1,10 @@
 import React from "react";
-import { Stack } from "@mui/material";
+import { Box, Stack, Typography } from "@mui/material";
 import { Button } from "./UI";
-// Compatibility adapter: route metadata is rendered exclusively by AppHeader.
-export default function PageHeader({ actionLabel, onAction, actionIcon: Icon }) { return actionLabel && onAction ? <Stack direction="row" justifyContent="flex-end" sx={{ mb: 2 }}><Button variant="primary" onClick={onAction} startIcon={Icon ? <Icon /> : undefined}>{actionLabel}</Button></Stack> : null; }
+export default function PageHeader({ title, description, actionLabel, onAction, actionIcon: Icon }) {
+  if (!title && !(actionLabel && onAction)) return null;
+  return <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ sm: "flex-start" }} justifyContent="space-between" gap={1.5} sx={{ mb: 2, flexShrink: 0 }}>
+    {title && <Box><Typography component="h1" variant="h1">{title}</Typography>{description && <Typography variant="body2" sx={{ mt: 0.25 }}>{description}</Typography>}</Box>}
+    {actionLabel && onAction && <Button variant="primary" onClick={onAction} startIcon={Icon ? <Icon /> : undefined}>{actionLabel}</Button>}
+  </Stack>;
+}

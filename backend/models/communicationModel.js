@@ -67,4 +67,7 @@ const Message = mongoose.models.Message || mongoose.model("Message", messageSche
 const Meeting = mongoose.models.Meeting || mongoose.model("Meeting", meetingSchema);
 const CallLog = mongoose.models.CallLog || mongoose.model("CallLog", callLogSchema);
 
+conversationSchema.plugin(require('../middleware/tenantIsolation.plugin'));
+messageSchema.plugin(require('../middleware/tenantIsolation.plugin'));
+meetingSchema.plugin(require('../middleware/tenantIsolation.plugin'));
 module.exports = { Conversation, Message, Meeting, CallLog };

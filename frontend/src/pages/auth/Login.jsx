@@ -205,7 +205,7 @@ const Login = () => {
   };
 
   return (
-    <Box
+    <Box className="auth-page"
       sx={{
         width: "100%",
         minHeight: "100vh",
@@ -281,6 +281,7 @@ const Login = () => {
               objectPosition: "center center",
             }}
           />
+         
         </Box>
 
         {/* =====================================================
@@ -324,7 +325,7 @@ const Login = () => {
               width: "100%",
 
               maxWidth: {
-                xs: "440px",
+                xs: "400px",
                 sm: "480px",
                 md: "500px",
                 lg: "430px",
@@ -382,7 +383,7 @@ const Login = () => {
                 sx={{
                   mt: 1.5,
                   fontSize: "25px",
-                  fontWeight: 700,
+                  fontWeight: 600,
                   color: themeColors.navyDark,
                 }}
               >{branding.appName}</Typography>
@@ -395,14 +396,14 @@ const Login = () => {
                   textAlign: "center",
                 }}
               >
-                Human Resource Management System
+                {branding.tagline}
               </Typography>
             </Box>
 
             {/* =================================================
                 BACK BUTTON
             ================================================= */}
-
+{/* 
             <IconButton
               type="button"
               onClick={() => navigate("/")}
@@ -424,7 +425,7 @@ const Login = () => {
               }}
             >
               <KeyboardBackspaceOutlinedIcon />
-            </IconButton>
+            </IconButton> */}
 
             {/* =================================================
                 HEADER

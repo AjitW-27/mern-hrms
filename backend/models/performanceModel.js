@@ -14,13 +14,4 @@ const performanceSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-module.exports =
-  mongoose.models.Performance ||
-  mongoose.model("Performance", performanceSchema);
-
-
-const model = mongoose.models.Performance || mongoose.model("Performance", performanceSchema);
-console.log("REVIEWER TYPE:", model.schema.path("reviewer").instance);
-console.log("RATING TYPE:", model.schema.path("rating").instance);
-console.log("STATUS ENUM:", model.schema.path("status").enumValues);
-module.exports = model;
+module.exports = mongoose.models.Performance || mongoose.model("Performance", performanceSchema);

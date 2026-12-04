@@ -5,28 +5,28 @@ const { ensureDefaultRoles } = require("../utils/bootstrap");
 jest.mock("../utils/emailService", () => ({ sendEmail: jest.fn().mockResolvedValue({}) }));
 jest.mock("../utils/notificationHelper", () => ({ createNotification: jest.fn().mockResolvedValue([]) }));
 jest.setTimeout(30000);
-const envPath = path.join(__dirname, "../.env");
-const configuredMongo = process.env.TEST_MONGO_URI || process.env.MONGO_URI || (fs.existsSync(envPath) ? require("dotenv").parse(fs.readFileSync(envPath)).MONGO_URI : "");
-const integration = configuredMongo ? describe : describe.skip;
-const dbName = "hrms_functional_qa_" + crypto.randomBytes(8).toString("hex");
+const { startDisposableMongo } = require("./helpers/disposableMongo");
+const Organization = require("../models/organizationModel");
+const integration = process.env.HRMS_TEST_MONGOD_BINARY ? describe : describe.skip;
 const secret = "functional-qa-signing-key-not-a-production-secret";
 const app = express(); app.use(express.json());
 app.use("/api/auth", require("../routes/authRoutes")); app.use("/api/admin", require("../routes/adminRoutes")); app.use("/api/leaves", require("../routes/leaveRoutes")); for (const [endpoint, route] of Object.entries({ departments:"departmentRoutes",projects:"projectRoutes",assets:"assetRoutes",expenses:"expenseRoutes",training:"trainingRoutes",onboarding:"onboardingRoutes",performance:"performanceRoutes",goals:"goalsRoutes",attendance:"attendanceRoutes",payroll:"payrollRoutes",enterprise:"enterpriseRoutes" })) app.use("/api/"+endpoint,require("../routes/"+route));
 app.use(require("../middleware/errorMiddleware").errorHandler);
-let admin, token, sequence = 0;
+let admin, token, mongo, sequence = 0;
 const account = (prefix = "account") => ({ name: "QA " + prefix, email: prefix + (++sequence) + "@qa.invalid", mobileNo: "9000000000", password: "QaPassword!42", role: "employee" });
 const employee = extra => Employee.create({ fullName: "QA Employee", email: "employee" + (++sequence) + "@qa.invalid", mobileNo: "9000000001", role: "employee", department: "QA", designation: "QA Tester", ...extra });
 const auth = () => ({ Authorization: "Bearer " + token });
-integration("isolated functional API checks (requires TEST_MONGO_URI or backend .env)", () => {
+integration("isolated functional API checks (requires HRMS_TEST_MONGOD_BINARY)", () => {
 beforeAll(async () => {
   process.env.JWT_SECRET = secret; process.env.JWT_REFRESH_SECRET = secret + "-refresh"; process.env.CLIENT_URL = "http://localhost:5173";
   process.env.GOOGLE_CLIENT_ID = "qa-client.apps.googleusercontent.com"; process.env.GOOGLE_CLIENT_SECRET = "qa-server-only-secret";
-  await mongoose.connect(configuredMongo, { dbName });
+  mongo = await startDisposableMongo(mongoose);
   await ensureDefaultRoles();
-  admin = await User.create({ ...account("admin"), role: "admin" }); token = jwt.sign({ id: String(admin._id), role: "admin" }, secret, { expiresIn: "1h" });
+  const organization = await Organization.create({ name: "Synthetic Test Company", code: "TEST-COMPANY" });
+  admin = await User.create({ ...account("admin"), role: "admin", organization: organization._id }); token = jwt.sign({ id: String(admin._id), role: "admin" }, secret, { expiresIn: "1h" });
 });
 afterEach(() => jest.restoreAllMocks());
-afterAll(async () => { if (mongoose.connection.name === dbName && dbName.startsWith("hrms_functional_qa_")) await mongoose.connection.dropDatabase(); await mongoose.disconnect(); });
+afterAll(async () => { await mongoose.disconnect(); if (mongo) await mongo.stop(); });
 
 test("role repair is insert-only and the API returns built-in, inactive and custom DB roles", async () => {
   await Role.updateOne({ code: "manager" }, { $set: { description: "Preserve this custom change" } });
@@ -63,9 +63,10 @@ test("profile linking cannot steal an employee from another account", async () =
 });
 test("invalid organization IDs return a friendly field error and deactivate remains functional", async () => {
   const result = await request(app).put("/api/admin/users/" + admin._id).set(auth()).send({ organization: "not-an-id" }); expect(result.status).toBe(400); expect(result.body.message).not.toMatch(/BSON|Cast to/); expect(result.body.message).toMatch(/organization/);
-  const user = await User.create({ ...account(), role: "manager" }); const removed = await request(app).delete("/api/admin/users/" + user._id).set(auth()); expect(removed.status).toBe(200); expect((await User.findById(user._id)).isActive).toBe(false);
+  const user = await User.create({ ...account(), role: "manager", organization: admin.organization }); const removed = await request(app).delete("/api/admin/users/" + user._id).set(auth()); expect(removed.status).toBe(200); expect((await User.findById(user._id)).isActive).toBe(false);
 });
 test("users API pagination preserves totals and returns different pages", async () => {
+  await User.create({ ...account("pagination"), organization: admin.organization });
   const first = await request(app).get("/api/admin/users?limit=1&page=1").set(auth()), second = await request(app).get("/api/admin/users?limit=1&page=2").set(auth()); expect(first.status).toBe(200); expect(first.body.total).toBeGreaterThan(1); expect(first.body.data[0]._id).not.toBe(second.body.data[0]._id);
 });
 

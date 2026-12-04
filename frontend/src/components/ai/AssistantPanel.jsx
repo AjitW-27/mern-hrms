@@ -47,11 +47,11 @@ export default function AssistantPanel() {
     catch { setError("Copy is unavailable in this browser. You can select and copy the reply text."); }
   };
   return <>
-    {!open && <Tooltip title="AI HR Assistant"><Fab color="primary" aria-label="Open AI HR Assistant" onClick={() => setOpen(true)} sx={{ position: "fixed", bottom: launcherBottom, right: 24, borderRadius: "4px", zIndex: 1200, boxShadow: shadows.popup }}><AutoAwesomeOutlined /></Fab></Tooltip>}
+    {!open && <Tooltip title="Ajit AI"><Fab color="primary" aria-label="Open Ajit AI" onClick={() => setOpen(true)} sx={{ position: "fixed", bottom: launcherBottom, right: 24, borderRadius: "4px", zIndex: 1200, boxShadow: shadows.popup }}><AutoAwesomeOutlined /></Fab></Tooltip>}
     <Drawer anchor="right" open={open} onClose={() => setOpen(false)} sx={{ zIndex: 1500 }} PaperProps={{ sx: { width: { xs: "100%", sm: 400 }, maxWidth: "100%", borderRadius: "4px", bgcolor: colors.cardBg, border: "1px solid " + colors.border } }}>
       <Stack sx={{ height: "100%", minHeight: 0 }}>
         <Stack direction="row" alignItems="center" spacing={1} sx={{ p: 2 }}>
-          <AutoAwesomeOutlined sx={{ color: colors.primary }} /><Box sx={{ flex: 1 }}><Typography fontWeight={600} color={colors.textPrimary}>AI HR Assistant</Typography><Typography variant="caption">{status ? status.mode === "local" ? "Local HRMS assistant" : status.enabled ? "Ready to help" : "Unavailable" : "Connecting…"}</Typography></Box>
+          <AutoAwesomeOutlined sx={{ color: colors.primary }} /><Box sx={{ flex: 1 }}><Typography fontWeight={600} color={colors.textPrimary}>Ajit AI</Typography><Typography variant="caption">{status ? status.mode === "local" ? "Local HRMS assistant" : status.enabled ? "Ready to help" : "Unavailable" : "Connecting…"}</Typography></Box>
           <Tooltip title="New chat"><IconButton aria-label="New chat" disabled={sending} onClick={reset}><Refresh fontSize="small" /></IconButton></Tooltip><IconButton aria-label="Close assistant" onClick={() => setOpen(false)}><Close fontSize="small" /></IconButton>
         </Stack><Divider />
         <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", p: 2 }}>
