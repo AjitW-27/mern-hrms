@@ -36,21 +36,40 @@ const sendVerificationEmail = async (user) => {
 // ─ REGISTER 
 const registerUser = async (req, res) => {
     try {
-        const { name, email, password, mobileNo, department, role } = req.body;
+        const body = req.body || {};
+        const { name, email, password, mobileNo, department, role } = body;
 
-        // Registration availability check
-        if (process.env.REGISTRATION_ENABLED && process.env.REGISTRATION_ENABLED !== 'true') {
+        // A user must never choose a role during self-registration.
+        if (Object.hasOwn(body, "role") && role !== undefined && role !== "") {
+            const normalizedInputRole = typeof role === "string" ? role.trim().toLowerCase() : "";
+            if (normalizedInputRole !== "employee" || process.env.REGISTRATION_ENABLED === "true") {
+                return res.status(400).json({
+                    success: false,
+                    message: "Role selection is not allowed during registration.",
+                });
+            }
+        }
+
+        // Public registration fails closed unless explicitly enabled.
+        if (process.env.REGISTRATION_ENABLED !== "true") {
             return res.status(503).json({
                 success: false,
-                code: 'REGISTRATION_UNAVAILABLE',
-                message: 'Registration is currently unavailable',
+                code: "REGISTRATION_UNAVAILABLE",
+                message: "Registration is currently unavailable",
             });
         }
- 
-        if (!name || !email || !password || !mobileNo) {
+
+        if (!name || !email || !password) {
             return res.status(400).json({
                 success: false,
-                message: "Name, email, password, and mobile number are required",
+                message: "Full name, work email, and password are required",
+            });
+        }
+
+        if (typeof password !== "string" || password.length < 12) {
+            return res.status(400).json({
+                success: false,
+                message: "Password must be at least 12 characters.",
             });
         }
 
@@ -63,23 +82,14 @@ const registerUser = async (req, res) => {
             });
         }
 
-        //  Normalize role to lowercase & validate 
-        const normalizedRole = typeof role === "string" ? role.trim().toLowerCase() : "employee";
-        if (normalizedRole !== "employee") {
-            return res.status(400).json({
-                success: false,
-                message: "Self-registration is available for employee accounts only.",
-            });
-        }
-
-        //  Create user 
+        //  Create user with server-assigned employee role only
         const user = await User.create({
             name: name.trim(),
             email: email.toLowerCase().trim(),
             password,
-            mobileNo,
+            mobileNo: mobileNo || "0000000000",
             department: department ? department.trim() : null,
-            role: normalizedRole,
+            role: "employee",
         });
 
         if (process.env.NODE_ENV !== 'test') {

@@ -1,10 +1,22 @@
-﻿const crypto = require("crypto");
+const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 const User = require("../models/userModel");
+const logger = require("../utils/logger");
 const { completeLogin } = require("./authController");
 let keys = [], expiresAt = 0;
 const configured = () => Boolean(process.env.GOOGLE_CLIENT_ID?.trim() && process.env.GOOGLE_CLIENT_SECRET?.trim());
-const config = (req, res) => res.json({ success: true, configured: configured(), clientId: process.env.GOOGLE_CLIENT_ID?.trim() || "", message: configured() ? "" : "Google sign-in is unavailable. Ask your administrator to set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET on the backend." });
+const config = (req, res) => {
+  const isConfigured = configured();
+  if (!isConfigured) {
+    logger.warn("Google sign-in unavailable: GOOGLE_CLIENT_ID and/or GOOGLE_CLIENT_SECRET are not set.");
+  }
+  return res.json({
+    success: true,
+    configured: isConfigured,
+    clientId: process.env.GOOGLE_CLIENT_ID?.trim() || "",
+    message: isConfigured ? "" : "Google sign-in is not available",
+  });
+};
 async function verifyGoogleToken(token) {
   const decoded = jwt.decode(token, { complete: true });
   if (!decoded || decoded.header.alg !== "RS256" || !decoded.header.kid) throw new Error("Invalid identity token");
@@ -22,7 +34,10 @@ async function verifyGoogleToken(token) {
   return payload;
 }
 async function login(req, res) {
-  if (!configured()) return res.status(503).json({ success: false, message: "Google sign-in is not configured. Contact HR Administrator." });
+  if (!configured()) {
+    logger.warn("Google OAuth login blocked: GOOGLE_CLIENT_ID and/or GOOGLE_CLIENT_SECRET are not set.");
+    return res.status(503).json({ success: false, message: "Google sign-in is not available" });
+  }
   const origin = req.get("origin");
   const allowed = (process.env.CLIENT_URL || "http://localhost:5173,http://127.0.0.1:5173").split(",").map(value => value.trim().replace(/\/$/, ""));
   if (!allowed.includes(origin) || req.get("x-requested-with")?.toLowerCase() !== "xmlhttprequest") return res.status(403).json({ success: false, message: "Invalid Google sign-in request. Please sign in from HRMS." });

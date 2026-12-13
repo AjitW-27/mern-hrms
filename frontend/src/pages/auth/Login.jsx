@@ -55,7 +55,7 @@ const Login = () => {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [googleConfig, setGoogleConfig] = useState(null), [googleBusy, setGoogleBusy] = useState(false);
-  useEffect(() => { let alive = true; execReq("/auth/google/config").then(async ({ data }) => { if (data.configured) await loadGoogleIdentityServices(); if (alive) setGoogleConfig(data); }).catch(error => { if (alive) setGoogleConfig({ configured: false, message: error.message || "Google sign-in could not load. Please retry." }); }); return () => { alive = false; }; }, []);
+  useEffect(() => { let alive = true; execReq("/auth/google/config").then(async ({ data }) => { if (data.configured) await loadGoogleIdentityServices(); if (alive) setGoogleConfig(data); }).catch(() => { if (alive) setGoogleConfig({ configured: false, message: "Google sign-in is not available" }); }); return () => { alive = false; }; }, []);
 
   const navigate = useNavigate();
   const { setAuth } = useAuthStore();

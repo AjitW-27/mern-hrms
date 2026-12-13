@@ -13280,3 +13280,295 @@
 [2026-12-04 16:52:49] INFO: 127.0.0.1 - - [04/Dec/2026:11:22:49 +0000] "GET /api/dashboard/summary HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
 [2026-12-04 16:53:16] INFO: 127.0.0.1 - - [04/Dec/2026:11:23:16 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
 [2026-12-04 16:54:16] INFO: 127.0.0.1 - - [04/Dec/2026:11:24:16 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 16:55:16] INFO: 127.0.0.1 - - [04/Dec/2026:11:25:16 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 16:56:17] INFO: 127.0.0.1 - - [04/Dec/2026:11:26:17 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 16:57:34] INFO: 127.0.0.1 - - [04/Dec/2026:11:27:34 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 16:58:34] INFO: 127.0.0.1 - - [04/Dec/2026:11:28:34 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 16:59:34] INFO: 127.0.0.1 - - [04/Dec/2026:11:29:34 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:00:17] INFO: 127.0.0.1 - - [04/Dec/2026:11:30:17 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:00:22] INFO: ai.status mode=local code=AI_KEY_MISSING
+[2026-12-04 17:00:22] INFO: 127.0.0.1 - - [04/Dec/2026:11:30:22 +0000] "GET /api/ai-assistant/status HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:01:07] INFO: 127.0.0.1 - - [04/Dec/2026:11:31:07 +0000] "GET /api/communication/unread-summary HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:01:09] INFO: Frontend connected: bC9jhoE2OCfMhKNaAAAF
+[2026-12-04 17:01:09] INFO: 127.0.0.1 - - [04/Dec/2026:11:31:09 +0000] "GET /api/chat/hr-bot HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:01:09] INFO: 127.0.0.1 - - [04/Dec/2026:11:31:09 +0000] "GET /api/communication/contacts HTTP/1.1" 200 296 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:01:09] INFO: 127.0.0.1 - - [04/Dec/2026:11:31:09 +0000] "GET /api/communication/calls HTTP/1.1" 200 10291 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:01:09] INFO: 127.0.0.1 - - [04/Dec/2026:11:31:09 +0000] "GET /api/communication/meetings HTTP/1.1" 200 681 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:01:09] INFO: 127.0.0.1 - - [04/Dec/2026:11:31:09 +0000] "GET /api/communication/conversations HTTP/1.1" 200 1315 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:01:09] INFO: 127.0.0.1 - - [04/Dec/2026:11:31:09 +0000] "GET /api/communication/unread-summary HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:01:10] INFO: 127.0.0.1 - - [04/Dec/2026:11:31:10 +0000] "GET /api/communication/conversations/6aac2d1843462877b64ac617/messages HTTP/1.1" 200 3336 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:01:10] INFO: 127.0.0.1 - - [04/Dec/2026:11:31:10 +0000] "GET /api/communication/unread-summary HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:01:16] INFO: 127.0.0.1 - - [04/Dec/2026:11:31:16 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:02:17] INFO: 127.0.0.1 - - [04/Dec/2026:11:32:17 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:03:18] INFO: 127.0.0.1 - - [04/Dec/2026:11:33:18 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:03:26] ERROR: ❌ Biometric connection failed:
+[2026-12-04 17:03:26] INFO: 🔁 Retrying biometric connection in 15 minutes...
+[2026-12-04 17:04:19] INFO: 127.0.0.1 - - [04/Dec/2026:11:34:19 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:05:20] INFO: 127.0.0.1 - - [04/Dec/2026:11:35:20 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:06:21] INFO: 127.0.0.1 - - [04/Dec/2026:11:36:21 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:06:33] INFO: Frontend connected: ZtjnndOc9laCIwWYAAAJ
+[2026-12-04 17:06:33] INFO: Frontend connected: aFyb6VwUTma6KXXlAAAK
+[2026-12-04 17:06:33] INFO: Frontend connected: F4C9qdKzI79toZEwAAAL
+[2026-12-04 17:06:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:36:33 +0000] "GET /api/settings HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:06:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:36:33 +0000] "GET /api/communication/contacts HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:06:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:36:33 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:06:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:36:33 +0000] "GET /api/communication/meetings HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:06:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:36:33 +0000] "GET /api/communication/calls HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:06:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:36:33 +0000] "GET /api/communication/conversations HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:06:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:36:33 +0000] "GET /api/communication/unread-summary HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:06:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:36:33 +0000] "GET /api/chat/hr-bot HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:06:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:36:33 +0000] "GET /api/settings HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:06:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:36:33 +0000] "GET /api/auth/profile HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:06:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:36:33 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:06:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:36:33 +0000] "GET /api/communication/conversations/6aac2d1843462877b64ac617/messages HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:06:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:36:33 +0000] "GET /api/communication/unread-summary HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:06:37] INFO: 127.0.0.1 - - [04/Dec/2026:11:36:37 +0000] "POST /api/communication/conversations HTTP/1.1" 201 681 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:06:37] INFO: 127.0.0.1 - - [04/Dec/2026:11:36:37 +0000] "GET /api/communication/conversations/6aacaab7df8d6cc6c6b2290e/messages HTTP/1.1" 200 2459 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:06:37] INFO: 127.0.0.1 - - [04/Dec/2026:11:36:37 +0000] "GET /api/communication/unread-summary HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:06:56] ERROR: 400 - Message validation failed: tenantId: Path `tenantId` is required. - /api/communication/conversations/6aacaab7df8d6cc6c6b2290e/messages - POST - 127.0.0.1
+[2026-12-04 17:06:56] INFO: 127.0.0.1 - - [04/Dec/2026:11:36:56 +0000] "POST /api/communication/conversations/6aacaab7df8d6cc6c6b2290e/messages HTTP/1.1" 400 58 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:06:58] ERROR: 400 - Message validation failed: tenantId: Path `tenantId` is required. - /api/communication/conversations/6aacaab7df8d6cc6c6b2290e/messages - POST - 127.0.0.1
+[2026-12-04 17:06:58] INFO: 127.0.0.1 - - [04/Dec/2026:11:36:58 +0000] "POST /api/communication/conversations/6aacaab7df8d6cc6c6b2290e/messages HTTP/1.1" 400 58 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:07:08] ERROR: 400 - Message validation failed: tenantId: Path `tenantId` is required. - /api/communication/conversations/6aacaab7df8d6cc6c6b2290e/messages - POST - 127.0.0.1
+[2026-12-04 17:07:08] INFO: 127.0.0.1 - - [04/Dec/2026:11:37:08 +0000] "POST /api/communication/conversations/6aacaab7df8d6cc6c6b2290e/messages HTTP/1.1" 400 58 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:07:08] ERROR: 400 - Message validation failed: tenantId: Path `tenantId` is required. - /api/communication/conversations/6aacaab7df8d6cc6c6b2290e/messages - POST - 127.0.0.1
+[2026-12-04 17:07:08] INFO: 127.0.0.1 - - [04/Dec/2026:11:37:08 +0000] "POST /api/communication/conversations/6aacaab7df8d6cc6c6b2290e/messages HTTP/1.1" 400 58 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:07:08] ERROR: 400 - Message validation failed: tenantId: Path `tenantId` is required. - /api/communication/conversations/6aacaab7df8d6cc6c6b2290e/messages - POST - 127.0.0.1
+[2026-12-04 17:07:08] INFO: 127.0.0.1 - - [04/Dec/2026:11:37:08 +0000] "POST /api/communication/conversations/6aacaab7df8d6cc6c6b2290e/messages HTTP/1.1" 400 58 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:07:10] ERROR: 400 - Department validation failed: tenantId: Path `tenantId` is required. - /api/departments - POST - ::ffff:127.0.0.1
+[2026-12-04 17:07:17] INFO: 127.0.0.1 - - [04/Dec/2026:11:37:17 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:07:21] INFO: 127.0.0.1 - - [04/Dec/2026:11:37:21 +0000] "GET /api/communication/conversations/6aac2d1843462877b64ac617/messages HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:07:21] INFO: 127.0.0.1 - - [04/Dec/2026:11:37:21 +0000] "GET /api/communication/unread-summary HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:07:28] ERROR: 400 - Message validation failed: tenantId: Path `tenantId` is required. - /api/communication/conversations/6aac2d1843462877b64ac617/messages - POST - 127.0.0.1
+[2026-12-04 17:07:28] INFO: 127.0.0.1 - - [04/Dec/2026:11:37:28 +0000] "POST /api/communication/conversations/6aac2d1843462877b64ac617/messages HTTP/1.1" 400 58 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:07:29] ERROR: 400 - Message validation failed: tenantId: Path `tenantId` is required. - /api/communication/conversations/6aac2d1843462877b64ac617/messages - POST - 127.0.0.1
+[2026-12-04 17:07:29] INFO: 127.0.0.1 - - [04/Dec/2026:11:37:29 +0000] "POST /api/communication/conversations/6aac2d1843462877b64ac617/messages HTTP/1.1" 400 58 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:07:29] ERROR: 400 - Message validation failed: tenantId: Path `tenantId` is required. - /api/communication/conversations/6aac2d1843462877b64ac617/messages - POST - 127.0.0.1
+[2026-12-04 17:07:29] INFO: 127.0.0.1 - - [04/Dec/2026:11:37:29 +0000] "POST /api/communication/conversations/6aac2d1843462877b64ac617/messages HTTP/1.1" 400 58 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:07:29] ERROR: 400 - Message validation failed: tenantId: Path `tenantId` is required. - /api/communication/conversations/6aac2d1843462877b64ac617/messages - POST - 127.0.0.1
+[2026-12-04 17:07:29] INFO: 127.0.0.1 - - [04/Dec/2026:11:37:29 +0000] "POST /api/communication/conversations/6aac2d1843462877b64ac617/messages HTTP/1.1" 400 58 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:07:29] ERROR: 400 - Message validation failed: tenantId: Path `tenantId` is required. - /api/communication/conversations/6aac2d1843462877b64ac617/messages - POST - 127.0.0.1
+[2026-12-04 17:07:29] INFO: 127.0.0.1 - - [04/Dec/2026:11:37:29 +0000] "POST /api/communication/conversations/6aac2d1843462877b64ac617/messages HTTP/1.1" 400 58 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:07:30] ERROR: 400 - Message validation failed: tenantId: Path `tenantId` is required. - /api/communication/conversations/6aac2d1843462877b64ac617/messages - POST - 127.0.0.1
+[2026-12-04 17:07:30] INFO: 127.0.0.1 - - [04/Dec/2026:11:37:30 +0000] "POST /api/communication/conversations/6aac2d1843462877b64ac617/messages HTTP/1.1" 400 58 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:07:30] ERROR: 400 - Message validation failed: tenantId: Path `tenantId` is required. - /api/communication/conversations/6aac2d1843462877b64ac617/messages - POST - 127.0.0.1
+[2026-12-04 17:07:30] INFO: 127.0.0.1 - - [04/Dec/2026:11:37:30 +0000] "POST /api/communication/conversations/6aac2d1843462877b64ac617/messages HTTP/1.1" 400 58 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:07:31] ERROR: 400 - Message validation failed: tenantId: Path `tenantId` is required. - /api/communication/conversations/6aac2d1843462877b64ac617/messages - POST - 127.0.0.1
+[2026-12-04 17:07:31] INFO: 127.0.0.1 - - [04/Dec/2026:11:37:31 +0000] "POST /api/communication/conversations/6aac2d1843462877b64ac617/messages HTTP/1.1" 400 58 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:07:30] INFO: ai.profile.unlinked
+[2026-12-04 17:07:30] INFO: ai.profile.unlinked
+[2026-12-04 17:07:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:37:33 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:07:33] INFO: ai.chat.completed mode=local durationMs=2
+[2026-12-04 17:07:33] WARN: ai.chat.failed code=AI_NETWORK_ERROR status=502
+[2026-12-04 17:07:37] INFO: 127.0.0.1 - - [04/Dec/2026:11:37:37 +0000] "GET /api/leaves HTTP/1.1" 200 717 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:07:55] ERROR: 400 - Department validation failed: tenantId: Path `tenantId` is required. - /api/departments - POST - ::ffff:127.0.0.1
+[2026-12-04 17:08:03] INFO: 127.0.0.1 - - [04/Dec/2026:11:38:03 +0000] "GET /api/communication/conversations/6aacaab7df8d6cc6c6b2290e/messages HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:08:03] INFO: 127.0.0.1 - - [04/Dec/2026:11:38:03 +0000] "GET /api/communication/unread-summary HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:08:04] INFO: 127.0.0.1 - - [04/Dec/2026:11:38:04 +0000] "GET /api/communication/conversations/6aac2d1843462877b64ac617/messages HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:08:04] INFO: 127.0.0.1 - - [04/Dec/2026:11:38:04 +0000] "GET /api/communication/unread-summary HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:08:18] INFO: 127.0.0.1 - - [04/Dec/2026:11:38:18 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:08:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:38:33 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:09:19] INFO: 127.0.0.1 - - [04/Dec/2026:11:39:19 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:09:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:39:33 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:10:17] INFO: 127.0.0.1 - - [04/Dec/2026:11:40:17 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:10:24] INFO: 127.0.0.1 - - [04/Dec/2026:11:40:24 +0000] "GET /api/leaves HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:10:28] INFO: Client disconnected: aFyb6VwUTma6KXXlAAAK
+[2026-12-04 17:10:28] INFO: 127.0.0.1 - - [04/Dec/2026:11:40:28 +0000] "GET /api/employees HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:10:28] INFO: 127.0.0.1 - - [04/Dec/2026:11:40:28 +0000] "GET /api/leaves/my HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:10:28] INFO: 127.0.0.1 - - [04/Dec/2026:11:40:28 +0000] "GET /api/communication/unread-summary HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:10:30] INFO: 127.0.0.1 - - [04/Dec/2026:11:40:30 +0000] "GET /api/leaves HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:10:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:40:33 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:10:34] INFO: 127.0.0.1 - - [04/Dec/2026:11:40:34 +0000] "GET /api/communication/unread-summary HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:10:36] INFO: Frontend connected: NWlfRskhiORHPFK7AAAN
+[2026-12-04 17:10:36] INFO: 127.0.0.1 - - [04/Dec/2026:11:40:36 +0000] "GET /api/communication/contacts HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:10:36] INFO: 127.0.0.1 - - [04/Dec/2026:11:40:36 +0000] "GET /api/chat/hr-bot HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:10:36] INFO: 127.0.0.1 - - [04/Dec/2026:11:40:36 +0000] "GET /api/communication/calls HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:10:36] INFO: 127.0.0.1 - - [04/Dec/2026:11:40:36 +0000] "GET /api/communication/meetings HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:10:36] INFO: 127.0.0.1 - - [04/Dec/2026:11:40:36 +0000] "GET /api/communication/conversations HTTP/1.1" 200 1315 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:10:36] INFO: 127.0.0.1 - - [04/Dec/2026:11:40:36 +0000] "GET /api/communication/unread-summary HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:10:36] INFO: 127.0.0.1 - - [04/Dec/2026:11:40:36 +0000] "GET /api/communication/conversations/6aac2d1843462877b64ac617/messages HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:10:36] INFO: 127.0.0.1 - - [04/Dec/2026:11:40:36 +0000] "GET /api/communication/unread-summary HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:10:37] INFO: 127.0.0.1 - - [04/Dec/2026:11:40:37 +0000] "GET /api/leaves HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:11:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:41:33 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:11:34] INFO: 127.0.0.1 - - [04/Dec/2026:11:41:34 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:12:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:42:33 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:12:34] INFO: 127.0.0.1 - - [04/Dec/2026:11:42:34 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:12:53] ERROR: 400 - Message validation failed: tenantId: Path `tenantId` is required. - /api/communication/conversations/6aac2d1843462877b64ac617/messages - POST - 127.0.0.1
+[2026-12-04 17:12:53] INFO: 127.0.0.1 - - [04/Dec/2026:11:42:53 +0000] "POST /api/communication/conversations/6aac2d1843462877b64ac617/messages HTTP/1.1" 400 58 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:13:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:43:33 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:13:34] INFO: 127.0.0.1 - - [04/Dec/2026:11:43:34 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:14:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:44:33 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:14:34] INFO: 127.0.0.1 - - [04/Dec/2026:11:44:34 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:15:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:45:33 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:15:34] INFO: 127.0.0.1 - - [04/Dec/2026:11:45:34 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:16:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:46:33 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:16:34] INFO: 127.0.0.1 - - [04/Dec/2026:11:46:34 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:17:34] INFO: 127.0.0.1 - - [04/Dec/2026:11:47:34 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:17:34] INFO: 127.0.0.1 - - [04/Dec/2026:11:47:34 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:18:29] INFO: Client disconnected: NWlfRskhiORHPFK7AAAN
+[2026-12-04 17:18:29] INFO: 127.0.0.1 - - [04/Dec/2026:11:48:29 +0000] "GET /api/attendance HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:18:29] INFO: 127.0.0.1 - - [04/Dec/2026:11:48:29 +0000] "GET /api/employees HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:18:29] INFO: 127.0.0.1 - - [04/Dec/2026:11:48:29 +0000] "GET /api/projects HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:18:29] INFO: 127.0.0.1 - - [04/Dec/2026:11:48:29 +0000] "GET /api/performance HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:18:29] INFO: 127.0.0.1 - - [04/Dec/2026:11:48:29 +0000] "GET /api/communication/unread-summary HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:18:29] INFO: 127.0.0.1 - - [04/Dec/2026:11:48:29 +0000] "GET /api/enterprise/recruitment/jobs HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:18:29] INFO: 127.0.0.1 - - [04/Dec/2026:11:48:29 +0000] "GET /api/enterprise/recruitment/candidates HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:18:29] INFO: 127.0.0.1 - - [04/Dec/2026:11:48:29 +0000] "GET /api/enterprise/recruitment/interviews HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:18:29] INFO: 127.0.0.1 - - [04/Dec/2026:11:48:29 +0000] "GET /api/dashboard/summary HTTP/1.1" 200 1450 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:18:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:48:33 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:18:34] INFO: 127.0.0.1 - - [04/Dec/2026:11:48:34 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:18:47] ERROR: ❌ Biometric connection failed:
+[2026-12-04 17:18:47] INFO: 🔁 Retrying biometric connection in 15 minutes...
+[2026-12-04 17:18:49] INFO: 127.0.0.1 - - [04/Dec/2026:11:48:49 +0000] "GET /api/communication/unread-summary HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:18:52] INFO: Frontend connected: pDUXo5Xoco7mBjM2AAAP
+[2026-12-04 17:18:52] INFO: 127.0.0.1 - - [04/Dec/2026:11:48:52 +0000] "GET /api/chat/hr-bot HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:18:52] INFO: 127.0.0.1 - - [04/Dec/2026:11:48:52 +0000] "GET /api/communication/contacts HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:18:52] INFO: 127.0.0.1 - - [04/Dec/2026:11:48:52 +0000] "GET /api/communication/calls HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:18:52] INFO: 127.0.0.1 - - [04/Dec/2026:11:48:52 +0000] "GET /api/communication/meetings HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:18:52] INFO: 127.0.0.1 - - [04/Dec/2026:11:48:52 +0000] "GET /api/communication/conversations HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:18:52] INFO: 127.0.0.1 - - [04/Dec/2026:11:48:52 +0000] "GET /api/communication/unread-summary HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:18:52] INFO: 127.0.0.1 - - [04/Dec/2026:11:48:52 +0000] "GET /api/communication/conversations/6aac2d1843462877b64ac617/messages HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:18:52] INFO: 127.0.0.1 - - [04/Dec/2026:11:48:52 +0000] "GET /api/communication/unread-summary HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:18:58] ERROR: 400 - Message validation failed: tenantId: Path `tenantId` is required. - /api/communication/conversations/6aac2d1843462877b64ac617/messages - POST - 127.0.0.1
+[2026-12-04 17:18:58] INFO: 127.0.0.1 - - [04/Dec/2026:11:48:58 +0000] "POST /api/communication/conversations/6aac2d1843462877b64ac617/messages HTTP/1.1" 400 58 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:19:01] INFO: ai.status mode=local code=AI_KEY_MISSING
+[2026-12-04 17:19:01] INFO: 127.0.0.1 - - [04/Dec/2026:11:49:01 +0000] "GET /api/ai-assistant/status HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:19:03] INFO: ai.profile.unlinked
+[2026-12-04 17:19:03] INFO: ai.chat.completed mode=local durationMs=4
+[2026-12-04 17:19:03] INFO: 127.0.0.1 - - [04/Dec/2026:11:49:03 +0000] "POST /api/ai-assistant/chat HTTP/1.1" 200 273 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:19:08] INFO: ai.profile.unlinked
+[2026-12-04 17:19:08] INFO: ai.chat.completed mode=local durationMs=1
+[2026-12-04 17:19:08] INFO: 127.0.0.1 - - [04/Dec/2026:11:49:08 +0000] "POST /api/ai-assistant/chat HTTP/1.1" 200 273 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:19:10] INFO: ai.chat.completed mode=local durationMs=10
+[2026-12-04 17:19:10] INFO: 127.0.0.1 - - [04/Dec/2026:11:49:10 +0000] "POST /api/ai-assistant/chat HTTP/1.1" 200 121 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:19:11] INFO: ai.profile.unlinked
+[2026-12-04 17:19:11] INFO: ai.chat.completed mode=local durationMs=2
+[2026-12-04 17:19:11] INFO: 127.0.0.1 - - [04/Dec/2026:11:49:11 +0000] "POST /api/ai-assistant/chat HTTP/1.1" 200 273 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:19:14] INFO: ai.chat.completed mode=local durationMs=1
+[2026-12-04 17:19:14] INFO: 127.0.0.1 - - [04/Dec/2026:11:49:14 +0000] "POST /api/ai-assistant/chat HTTP/1.1" 200 105 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:19:25] INFO: Client disconnected: pDUXo5Xoco7mBjM2AAAP
+[2026-12-04 17:19:25] INFO: 127.0.0.1 - - [04/Dec/2026:11:49:25 +0000] "GET /api/departments HTTP/1.1" 403 140 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:19:25] INFO: 127.0.0.1 - - [04/Dec/2026:11:49:25 +0000] "GET /api/communication/unread-summary HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:19:25] INFO: 127.0.0.1 - - [04/Dec/2026:11:49:25 +0000] "GET /api/employees HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:19:29] INFO: 127.0.0.1 - - [04/Dec/2026:11:49:29 +0000] "GET /api/employees/6aaf7dad93df18186cd9385d HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:19:29] INFO: 127.0.0.1 - - [04/Dec/2026:11:49:29 +0000] "GET /api/communication/unread-summary HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:19:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:49:33 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:19:34] INFO: 127.0.0.1 - - [04/Dec/2026:11:49:34 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:20:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:50:33 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:20:34] INFO: 127.0.0.1 - - [04/Dec/2026:11:50:34 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:21:24] INFO: 127.0.0.1 - - [04/Dec/2026:11:51:24 +0000] "GET /api/departments HTTP/1.1" 403 140 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:21:24] INFO: 127.0.0.1 - - [04/Dec/2026:11:51:24 +0000] "GET /api/communication/unread-summary HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:21:24] INFO: 127.0.0.1 - - [04/Dec/2026:11:51:24 +0000] "GET /api/employees HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:21:26] INFO: 127.0.0.1 - - [04/Dec/2026:11:51:26 +0000] "GET /api/admin/roles HTTP/1.1" 403 140 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:21:26] INFO: 127.0.0.1 - - [04/Dec/2026:11:51:26 +0000] "GET /api/communication/unread-summary HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:21:30] INFO: 127.0.0.1 - - [04/Dec/2026:11:51:30 +0000] "GET /api/departments HTTP/1.1" 403 140 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:21:30] INFO: 127.0.0.1 - - [04/Dec/2026:11:51:30 +0000] "GET /api/communication/unread-summary HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:21:30] INFO: 127.0.0.1 - - [04/Dec/2026:11:51:30 +0000] "GET /api/employees HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:21:32] INFO: Client disconnected: WkQ5Ko81Lt5x-A50AAAC
+[2026-12-04 17:21:32] INFO: Client disconnected: gcScRKDTQcOdc7VDAAAD
+[2026-12-04 17:21:32] INFO: Client disconnected: bC9jhoE2OCfMhKNaAAAF
+[2026-12-04 17:21:32] INFO: 127.0.0.1 - - [04/Dec/2026:11:51:32 +0000] "GET /api/auth/google/config HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:21:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:51:33 +0000] "GET /api/notifications HTTP/1.1" 401 54 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:21:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:51:33 +0000] "POST /api/auth/refresh-token HTTP/1.1" 200 429 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:21:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:51:33 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:21:36] INFO: 127.0.0.1 - - [04/Dec/2026:11:51:36 +0000] "GET /api/communication/unread-summary HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:21:41] INFO: Frontend connected: eGKpYTtOLTPmsf3dAAAR
+[2026-12-04 17:21:41] INFO: 127.0.0.1 - - [04/Dec/2026:11:51:41 +0000] "GET /api/chat/hr-bot HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:21:41] INFO: 127.0.0.1 - - [04/Dec/2026:11:51:41 +0000] "GET /api/communication/contacts HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:21:41] INFO: 127.0.0.1 - - [04/Dec/2026:11:51:41 +0000] "GET /api/communication/meetings HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:21:41] INFO: 127.0.0.1 - - [04/Dec/2026:11:51:41 +0000] "GET /api/communication/calls HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:21:41] INFO: 127.0.0.1 - - [04/Dec/2026:11:51:41 +0000] "GET /api/communication/conversations HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:21:41] INFO: 127.0.0.1 - - [04/Dec/2026:11:51:41 +0000] "GET /api/communication/unread-summary HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:21:41] INFO: 127.0.0.1 - - [04/Dec/2026:11:51:41 +0000] "GET /api/communication/conversations/6aac2d1843462877b64ac617/messages HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:21:41] INFO: 127.0.0.1 - - [04/Dec/2026:11:51:41 +0000] "GET /api/communication/unread-summary HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:22:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:52:33 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:23:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:53:33 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:24:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:54:33 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:25:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:55:33 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:26:33] INFO: 127.0.0.1 - - [04/Dec/2026:11:56:33 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:27:34] INFO: 127.0.0.1 - - [04/Dec/2026:11:57:34 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:27:48] ERROR: 400 - Department validation failed: tenantId: Path `tenantId` is required. - /api/departments - POST - ::ffff:127.0.0.1
+[2026-12-04 17:28:01] INFO: ai.profile.unlinked
+[2026-12-04 17:28:01] INFO: ai.profile.unlinked
+[2026-12-04 17:28:06] INFO: ai.chat.completed mode=local durationMs=2
+[2026-12-04 17:28:06] WARN: ai.chat.failed code=AI_NETWORK_ERROR status=502
+[2026-12-04 17:28:32] ERROR: 400 - Department validation failed: tenantId: Path `tenantId` is required. - /api/departments - POST - ::ffff:127.0.0.1
+[2026-12-04 17:28:34] INFO: 127.0.0.1 - - [04/Dec/2026:11:58:34 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:29:34] INFO: 127.0.0.1 - - [04/Dec/2026:11:59:34 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:30:34] INFO: 127.0.0.1 - - [04/Dec/2026:12:00:34 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:31:11] INFO: 127.0.0.1 - - [04/Dec/2026:12:01:11 +0000] "GET /api/leaves HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:31:33] INFO: 127.0.0.1 - - [04/Dec/2026:12:01:33 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:32:33] INFO: 127.0.0.1 - - [04/Dec/2026:12:02:33 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:33:33] INFO: 127.0.0.1 - - [04/Dec/2026:12:03:33 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:34:08] ERROR: ❌ Biometric connection failed:
+[2026-12-04 17:34:08] INFO: 🔁 Retrying biometric connection in 15 minutes...
+[2026-12-04 17:34:34] INFO: 127.0.0.1 - - [04/Dec/2026:12:04:34 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:35:34] INFO: 127.0.0.1 - - [04/Dec/2026:12:05:34 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:36:34] INFO: 127.0.0.1 - - [04/Dec/2026:12:06:34 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:37:34] INFO: 127.0.0.1 - - [04/Dec/2026:12:07:34 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:37:56] INFO: Client disconnected: ZtjnndOc9laCIwWYAAAJ
+[2026-12-04 17:37:56] INFO: Client disconnected: eGKpYTtOLTPmsf3dAAAR
+[2026-12-04 17:37:56] INFO: Client disconnected: F4C9qdKzI79toZEwAAAL
+[2026-12-04 17:37:56] INFO: 127.0.0.1 - - [04/Dec/2026:12:07:56 +0000] "GET /api/settings HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:37:56] INFO: 127.0.0.1 - - [04/Dec/2026:12:07:56 +0000] "GET /api/auth/profile HTTP/1.1" 200 3260 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:37:57] INFO: Frontend connected: sJ13jDL0MtNIeZx5AAAV
+[2026-12-04 17:37:57] INFO: Frontend connected: Pv6o8eGQLaHkgu87AAAW
+[2026-12-04 17:37:57] INFO: Frontend connected: 7m3QpiMSUd6Xsn5NAAAX
+[2026-12-04 17:37:57] INFO: 127.0.0.1 - - [04/Dec/2026:12:07:57 +0000] "GET /api/settings HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:37:57] INFO: 127.0.0.1 - - [04/Dec/2026:12:07:57 +0000] "GET /api/communication/contacts HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:37:57] INFO: 127.0.0.1 - - [04/Dec/2026:12:07:57 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:37:57] INFO: 127.0.0.1 - - [04/Dec/2026:12:07:57 +0000] "GET /api/communication/unread-summary HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:37:57] INFO: 127.0.0.1 - - [04/Dec/2026:12:07:57 +0000] "GET /api/communication/conversations HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:37:57] INFO: 127.0.0.1 - - [04/Dec/2026:12:07:57 +0000] "GET /api/communication/calls HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:37:57] INFO: 127.0.0.1 - - [04/Dec/2026:12:07:57 +0000] "GET /api/communication/meetings HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:37:57] INFO: 127.0.0.1 - - [04/Dec/2026:12:07:57 +0000] "GET /api/chat/hr-bot HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:37:57] INFO: 127.0.0.1 - - [04/Dec/2026:12:07:57 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:37:57] INFO: 127.0.0.1 - - [04/Dec/2026:12:07:57 +0000] "GET /api/communication/conversations/6aac2d1843462877b64ac617/messages HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:37:57] INFO: 127.0.0.1 - - [04/Dec/2026:12:07:57 +0000] "GET /api/communication/unread-summary HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:37:59] INFO: 127.0.0.1 - - [04/Dec/2026:12:07:59 +0000] "GET /api/leaves HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:38:39] INFO: 127.0.0.1 - - [04/Dec/2026:12:08:39 +0000] "GET /api/auth/google/config HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:38:57] INFO: 127.0.0.1 - - [04/Dec/2026:12:08:57 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:39:57] INFO: 127.0.0.1 - - [04/Dec/2026:12:09:57 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:40:31] INFO: MongoDB Connected ✅
+[2026-12-04 17:40:31] INFO: Server running on http://0.0.0.0:5000 🚀
+[2026-12-04 17:40:31] INFO: LAN API: http://10.28.64.135:5000/api
+[2026-12-04 17:40:33] INFO: Frontend connected: 3CMb3ygRaM00eibJAAAB
+[2026-12-04 17:40:33] INFO: Frontend connected: geurY3-HfShWI9R7AAAE
+[2026-12-04 17:40:33] INFO: Frontend connected: cnLqj0flkaUMXItpAAAF
+[2026-12-04 17:40:33] INFO: 127.0.0.1 - - [04/Dec/2026:12:10:33 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:40:52] ERROR: ❌ Biometric connection failed:
+[2026-12-04 17:40:52] INFO: 🔁 Retrying biometric connection in 15 minutes...
+[2026-12-04 17:40:57] INFO: 127.0.0.1 - - [04/Dec/2026:12:10:57 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:41:22] INFO: MongoDB Connected ✅
+[2026-12-04 17:41:22] INFO: Server running on http://0.0.0.0:5000 🚀
+[2026-12-04 17:41:22] INFO: LAN API: http://10.28.64.135:5000/api
+[2026-12-04 17:41:23] INFO: Frontend connected: bjykvKpu1NSzlJGhAAAB
+[2026-12-04 17:41:23] INFO: Frontend connected: hN5qnNSyf5P-kjrLAAAD
+[2026-12-04 17:41:24] INFO: Frontend connected: MX2szDaNJd0t2ZdKAAAF
+[2026-12-04 17:41:24] INFO: 127.0.0.1 - - [04/Dec/2026:12:11:24 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:41:39] INFO: MongoDB Connected ✅
+[2026-12-04 17:41:40] INFO: Server running on http://0.0.0.0:5000 🚀
+[2026-12-04 17:41:40] INFO: LAN API: http://10.28.64.135:5000/api
+[2026-12-04 17:41:41] INFO: Frontend connected: NYgGlnF4Wab37Ub6AAAC
+[2026-12-04 17:41:41] INFO: Frontend connected: Crnjah2tJJS5nUu0AAAD
+[2026-12-04 17:41:41] INFO: 127.0.0.1 - - [04/Dec/2026:12:11:41 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:41:43] INFO: Frontend connected: 1sNPq3-7Qq4KFmsfAAAF
+[2026-12-04 17:41:57] INFO: 127.0.0.1 - - [04/Dec/2026:12:11:57 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:42:03] INFO: MongoDB Connected ✅
+[2026-12-04 17:42:03] INFO: Server running on http://0.0.0.0:5000 🚀
+[2026-12-04 17:42:03] INFO: LAN API: http://10.28.64.135:5000/api
+[2026-12-04 17:42:04] INFO: Frontend connected: j_2lDKUxOWQufaZsAAAD
+[2026-12-04 17:42:04] INFO: Frontend connected: O8VO6XLKvdB2W1BOAAAE
+[2026-12-04 17:42:04] INFO: Frontend connected: 9zetVS2eItoiHicCAAAF
+[2026-12-04 17:42:04] INFO: 127.0.0.1 - - [04/Dec/2026:12:12:04 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:42:24] INFO: MongoDB Connected ✅
+[2026-12-04 17:42:24] INFO: Server running on http://0.0.0.0:5000 🚀
+[2026-12-04 17:42:24] INFO: LAN API: http://10.28.64.135:5000/api
+[2026-12-04 17:42:25] INFO: Frontend connected: 0RoaRRYUL7LVpOqhAAAC
+[2026-12-04 17:42:25] INFO: Frontend connected: KUr45DljKpPiXdkKAAAD
+[2026-12-04 17:42:25] INFO: 127.0.0.1 - - [04/Dec/2026:12:12:25 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:42:26] INFO: Frontend connected: rzB2P3o6qDLwfz7zAAAF
+[2026-12-04 17:42:45] ERROR: ❌ Biometric connection failed:
+[2026-12-04 17:42:45] INFO: 🔁 Retrying biometric connection in 15 minutes...
+[2026-12-04 17:42:57] INFO: 127.0.0.1 - - [04/Dec/2026:12:12:57 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
+[2026-12-04 17:44:30] INFO: 127.0.0.1 - - [04/Dec/2026:12:14:30 +0000] "GET /api/notifications HTTP/1.1" 304 - "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"

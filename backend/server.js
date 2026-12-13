@@ -170,6 +170,8 @@ const payrollRoutes = require("./routes/payrollRoutes");
 const mainRoutes = require("./routes/routes");
 const meetingRoutes = require("./routes/meetingRoutes");
 const chatRoutes = require("./routes/chatRoutes");
+const mailRoutes = require("./routes/mailRoutes");
+const { processDueScheduledMails } = require("./controllers/mailController");
 
 const app = express();
 app.set("trust proxy", 1);
@@ -286,6 +288,7 @@ app.use("/api/payroll", payrollRoutes);
 app.use("/api/communication", require("./routes/communicationRoutes"));
 app.use("/api/meetings", meetingRoutes);
 app.use("/api/chat", chatRoutes);
+app.use("/api/mail", mailRoutes);
 app.use("/api", mainRoutes); // departments, projects, attendance, assets, expenses, settings, dashboard
 
 app.get("/", (req, res) =>
@@ -317,6 +320,14 @@ cron.schedule(
         timezone: process.env.COMPANY_TIMEZONE || "Asia/Kolkata",
     }
 );
+
+if (process.env.NODE_ENV !== "test") {
+    cron.schedule("* * * * *", () => {
+        processDueScheduledMails({ io }).catch((err) => {
+            logger.warn(`Cron: Scheduled mail dispatch failed: ${err.message}`);
+        });
+    });
+}
 
 // ─── DB + Server Start ────────────────────────────────────────────────────────
 const PORT = process.env.PORT || 5000;
