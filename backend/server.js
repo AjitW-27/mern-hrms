@@ -347,6 +347,11 @@ if (!MONGO_URI) {
     process.exit(1);
 }
 
+if (process.env.NODE_ENV === "production" && /^(mongodb:\/\/)?(?:localhost|127\.0\.0\.1|::1)(?:[:/]|$)/i.test(MONGO_URI)) {
+    logger.error("MONGO_URI must point to MongoDB Atlas or another external database in production.");
+    process.exit(1);
+}
+
 mongoose
     .connect(MONGO_URI)
     .then(() => {
