@@ -56,10 +56,12 @@ const getConfig = (resource) => {
   return config;
 };
 
+const tenantFilter = (Model, req) => Model.schema.path("organization") ? { organization: req.tenantId } : {};
+
 const list = (resource) => asyncHandler(async (req, res) => {
   const { Model, populate } = getConfig(resource);
   const { page = 1, limit = 20, search, status } = req.query;
-  const filter = {};
+  const filter = { ...tenantFilter(Model, req) };
 
   if (status) { if (!Model.schema.path("status") && Model.schema.path("isActive")) filter.isActive = status === "Active"; else filter.status = status; }
   if (search) {
@@ -92,6 +94,7 @@ const create = (resource) => asyncHandler(async (req, res) => {
   if (resource === "reportExports") payload.requestedBy = req.user._id;
   if (resource === "payslips") payload.generatedBy = req.user._id;
 
+  if (Model.schema.path("organization")) payload.organization = req.tenantId;
   const item = await Model.create(payload);
   const data = populate ? await item.populate(populate) : item;
   res.status(201).json({ success: true, message: `${resource} created`, data: resourceView(Model, data) });
@@ -99,7 +102,7 @@ const create = (resource) => asyncHandler(async (req, res) => {
 
 const getById = (resource) => asyncHandler(async (req, res) => {
   const { Model, populate } = getConfig(resource);
-  const query = Model.findById(req.params.id);
+  const query = Model.findOne({ _id: req.params.id, ...tenantFilter(Model, req) });
   if (populate) query.populate(populate);
   const item = await query;
   if (!item) return res.status(404).json({ success: false, message: `${resource} not found` });
@@ -110,12 +113,13 @@ const update = (resource) => asyncHandler(async (req, res) => {
   const { Model, populate } = getConfig(resource);
   const payload = resourcePayload(Model, req.body);
   if (resource === "candidates") {
-    const current = await Model.findById(req.params.id).select("stage email job").lean();
+    const current = await Model.findOne({ _id: req.params.id, ...tenantFilter(Model, req) }).select("stage email job").lean();
     if (!current) return res.status(404).json({ success: false, message: "candidates not found" });
     if (payload.stage) assertCandidateTransition(current.stage, payload.stage);
     if (payload.email) payload.email = normalizeEmail(payload.email);
   }
-  const query = Model.findByIdAndUpdate(req.params.id, payload, { new: true, runValidators: true });
+  if (Model.schema.path("organization")) payload.organization = req.tenantId;
+  const query = Model.findOneAndUpdate({ _id: req.params.id, ...tenantFilter(Model, req) }, payload, { new: true, runValidators: true });
   if (populate) query.populate(populate);
   const item = await query;
   if (!item) return res.status(404).json({ success: false, message: `${resource} not found` });
@@ -124,7 +128,7 @@ const update = (resource) => asyncHandler(async (req, res) => {
 
 const remove = (resource) => asyncHandler(async (req, res) => {
   const { Model } = getConfig(resource);
-  const item = await Model.findByIdAndDelete(req.params.id);
+  const item = await Model.findOneAndDelete({ _id: req.params.id, ...tenantFilter(Model, req) });
   if (!item) return res.status(404).json({ success: false, message: `${resource} not found` });
   res.json({ success: true, message: `${resource} deleted` });
 });

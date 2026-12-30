@@ -5,19 +5,14 @@ import { AutoAwesomeOutlined, Close, ContentCopyOutlined, Refresh, SendOutlined 
 import useAuthStore from "../../strore/authStore";
 import execReq from "../../lib/execReq";
 import { colors, shadows } from "../../theme/designTokens";
+import useDraggable from "../../hooks/useDraggable";
 
 export default function AssistantPanel() {
   const user = useAuthStore(state => state.user);
   const [open, setOpen] = useState(false), [status, setStatus] = useState(null), [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState(""), [sending, setSending] = useState(false), [error, setError] = useState(""), [retry, setRetry] = useState("");
   const [copied, setCopied] = useState(null);
-  const [launcherBottom, setLauncherBottom] = useState(24);
-  useEffect(() => {
-    if (open) return;
-    const measure = () => { let bottom = 24; for (const footer of document.querySelectorAll('[data-ui="table-footer"]')) { const rect = footer.getBoundingClientRect(); if (rect.bottom > innerHeight - 110 && rect.top < innerHeight - 12) bottom = Math.max(bottom, innerHeight - rect.top + 16); } setLauncherBottom(bottom); };
-    const observer = new MutationObserver(measure); observer.observe(document.body, { childList: true, subtree: true }); window.addEventListener("resize", measure); document.addEventListener("scroll", measure, true); measure();
-    return () => { observer.disconnect(); window.removeEventListener("resize", measure); document.removeEventListener("scroll", measure, true); };
-  }, [open]);
+  const fab = useDraggable();
   const endRef = useRef(null);
   const checkStatus = useCallback(async () => {
     setStatus(null);
@@ -47,7 +42,7 @@ export default function AssistantPanel() {
     catch { setError("Copy is unavailable in this browser. You can select and copy the reply text."); }
   };
   return <>
-    {!open && <Tooltip title="Ajit AI"><Fab color="primary" aria-label="Open Ajit AI" onClick={() => setOpen(true)} sx={{ position: "fixed", bottom: launcherBottom, right: 24, borderRadius: "4px", zIndex: 1200, boxShadow: shadows.popup }}><AutoAwesomeOutlined /></Fab></Tooltip>}
+    {!open && <Tooltip title="Ajit AI"><Fab ref={fab.ref} color="primary" aria-label="Open Ajit AI" onClick={() => setOpen(true)} {...fab.bind} sx={{ position: "fixed", left: fab.position?.x ?? "auto", top: fab.position?.y ?? "auto", bottom: "auto", right: "auto", touchAction: "none", borderRadius: "50%", zIndex: 1400, cursor: fab.dragging ? "grabbing" : "grab", transform: fab.dragging ? "scale(1.06)" : "none", boxShadow: fab.dragging ? "0 12px 28px rgba(16,24,40,.28)" : shadows.popup }}><AutoAwesomeOutlined /></Fab></Tooltip>}
     <Drawer anchor="right" open={open} onClose={() => setOpen(false)} sx={{ zIndex: 1500 }} PaperProps={{ sx: { width: { xs: "100%", sm: 400 }, maxWidth: "100%", borderRadius: "4px", bgcolor: colors.cardBg, border: "1px solid " + colors.border } }}>
       <Stack sx={{ height: "100%", minHeight: 0 }}>
         <Stack direction="row" alignItems="center" spacing={1} sx={{ p: 2 }}>

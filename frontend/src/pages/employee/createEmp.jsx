@@ -27,6 +27,8 @@ const AddEmployee = () => {
   const { id } = useParams();
   const [loading, setLoading] = useState(false);
   const [isEditMode, setIsEditMode] = useState(false);
+  const [employeeLoadStatus, setEmployeeLoadStatus] = useState(id ? "loading" : "ready");
+  const [employeeLoadError, setEmployeeLoadError] = useState("");
   const [assetGiven, setAssetGiven] = useState("no");
   const [activeStep, setActiveStep] = useState(0);
   const [availableRoles, setAvailableRoles] = useState([]);
@@ -170,9 +172,13 @@ const AddEmployee = () => {
   useEffect(() => {
     if (!id) {
       setIsEditMode(false);
+      setEmployeeLoadStatus("ready");
+      setEmployeeLoadError("");
       return;
     }
     let mounted = true;
+    setEmployeeLoadStatus("loading");
+    setEmployeeLoadError("");
     const loadEmployee = async () => {
       try {
         const response = await execReq(`/employees/${id}?_=${Date.now()}`, {
@@ -196,6 +202,7 @@ const AddEmployee = () => {
         };
 
         setIsEditMode(true);
+        setEmployeeLoadStatus("loaded");
         setFormData((prev) => ({
           ...prev,
           ...employee,
@@ -239,8 +246,10 @@ const AddEmployee = () => {
         setAssetGiven(employee?.assetGiven ? "yes" : "no");
       } catch (error) {
         console.error("Error loading employee:", error);
-        alert(error?.message || "Unable to load employee details.");
-        navigate("/dashboard/employees");
+        if (!mounted) return;
+        const message = error?.response?.data?.message || error?.message || "Unable to load employee details.";
+        setEmployeeLoadStatus("failed");
+        setEmployeeLoadError(message);
       }
     };
     loadEmployee();
@@ -369,6 +378,10 @@ const AddEmployee = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isEditMode && employeeLoadStatus !== "loaded") {
+      alert(employeeLoadError || "Employee details have not loaded. Save is disabled until they load successfully.");
+      return;
+    }
     if (!String(formData?.mobileNo || "").trim()) {
       setFieldErrors((current) => ({ ...current, mobileNo: "This field is required." }));
       setActiveStep(0);
@@ -503,7 +516,13 @@ const AddEmployee = () => {
         </Box>
         <Box sx={{ display: { xs: "none", md: "block" }, textAlign: "right" }}>
           <Typography fontSize={11} color={themeColors.textMuted} fontWeight={500}>
-            Autosaved Just now
+            {isEditMode
+              ? employeeLoadStatus === "loaded"
+                ? "Loaded from server"
+                : employeeLoadStatus === "failed"
+                  ? "Employee data failed to load"
+                  : "Loading employee data..."
+              : "Not saved yet"}
           </Typography>
           <Typography fontSize={12} fontWeight={700} color={themeColors.purple} mt={0.2}>
             {completionPercentage}% Completed
@@ -1678,8 +1697,8 @@ const AddEmployee = () => {
           ) : (
             <Button
               type="submit"
+              disabled={loading || (isEditMode && employeeLoadStatus !== "loaded")}
               variant="contained"
-              disabled={loading}
               startIcon={!loading && <SaveIcon />}
               sx={{
                 background: themeColors.success,

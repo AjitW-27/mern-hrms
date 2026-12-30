@@ -54,7 +54,7 @@ const Access = () => {
       setLoadingRoles(true);
       setError("");
 
-      const roleList = await fetchCollection("/admin/roles");
+      const roleList = await fetchCollection("/rbac/roles");
 
       setRoles(roleList);
 

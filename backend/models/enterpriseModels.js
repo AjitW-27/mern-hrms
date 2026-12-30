@@ -83,6 +83,7 @@ const onboardingTaskSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 const leavePolicySchema = new mongoose.Schema({
+  organization: ref("Organization"),
   name: { type: String, required: true },
   leaveType: { type: String, required: true },
   annualQuota: { type: Number, default: 0 },
@@ -93,6 +94,7 @@ const leavePolicySchema = new mongoose.Schema({
 }, { timestamps: true });
 
 const shiftSchema = new mongoose.Schema({
+  organization: ref("Organization"),
   name: { type: String, required: true },
   code: { type: String, required: true, uppercase: true, unique: true },
   startTime: { type: String, required: true },

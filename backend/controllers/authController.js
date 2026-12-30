@@ -5,6 +5,7 @@ const Employee = require("../models/employeeModel");
 const Role = require("../models/roleModel");
 const { sendEmail } = require("../utils/emailService");
 const { createNotification } = require("../utils/notificationHelper");
+const cloudinary = require("cloudinary").v2;
 
 // ─ Generate Tokens 
 const generateAccessToken = (id, role) =>
@@ -112,7 +113,7 @@ const registerUser = async (req, res) => {
             },
         });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Registration could not be completed." });
     }
 };
 
@@ -220,7 +221,7 @@ const loginUser = async (req, res) => {
 
         return completeLogin(user, res);
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Profile could not be retrieved." });
     }
 };
 
@@ -267,7 +268,7 @@ const logout = async (req, res) => {
         await User.findByIdAndUpdate(req.user._id, { refreshToken: null });
         res.json({ success: true, message: "Logged out successfully" });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Logout could not be completed." });
     }
 };
 
@@ -275,7 +276,7 @@ const logout = async (req, res) => {
 const getProfile = async (req, res) => {
     try {
         const user = await User.findById(req.user._id);
-        const employee = await Employee.findOne({ userId: req.user._id })
+        const employee = await Employee.findOne({ userId: req.user._id, tenantId: req.tenantId })
             .populate("reportsTo", "fullName designation")
             .populate("department");
         const roleDoc = await Role.findOne({ $or: [{ code: user.role }, { name: user.role }] }).lean({ flattenMaps: true });
@@ -286,28 +287,55 @@ const getProfile = async (req, res) => {
             employee
         });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Login could not be completed." });
     }
 };
 
 // ─ UPDATE PROFILE ─
 const updateProfile = async (req, res) => {
     try {
-        const { name, mobileNo } = req.body;
+        const { name, mobileNo, removePhoto } = req.body;
         const updateData = {};
 
-        if (name) updateData.name = name.trim();
-        if (mobileNo) updateData.mobileNo = mobileNo;
-        if (req.file) updateData.avatar = `/uploads/avatars/${req.file.filename}`;
+        if (typeof name === "string" && name.trim()) updateData.name = name.trim();
+        if (typeof mobileNo === "string") updateData.mobileNo = mobileNo.trim();
+
+        if (removePhoto === "true" || removePhoto === true) updateData.avatar = null;
+        if (req.file) {
+            if (!process.env.CLOUDINARY_CLOUD_NAME || !process.env.CLOUDINARY_API_KEY || !process.env.CLOUDINARY_API_SECRET) {
+                return res.status(503).json({ success: false, message: "Photo storage is not configured." });
+            }
+            cloudinary.config({
+                cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+                api_key: process.env.CLOUDINARY_API_KEY,
+                api_secret: process.env.CLOUDINARY_API_SECRET,
+                secure: true,
+            });
+            const uploaded = await new Promise((resolve, reject) => {
+                const stream = cloudinary.uploader.upload_stream(
+                    { folder: "hrms/profile-photos", resource_type: "image", transformation: [{ width: 600, height: 600, crop: "fill", gravity: "face" }] },
+                    (error, result) => error ? reject(error) : resolve(result),
+                );
+                stream.end(req.file.buffer);
+            });
+            updateData.avatar = uploaded.secure_url;
+        }
 
         const user = await User.findByIdAndUpdate(req.user._id, updateData, {
             new: true,
             runValidators: true,
         });
+        if (Object.hasOwn(updateData, "avatar")) {
+            await Employee.findOneAndUpdate(
+                { userId: req.user._id, tenantId: req.tenantId },
+                { avatar: updateData.avatar },
+                { runValidators: true },
+            );
+        }
 
         res.json({ success: true, message: "Profile updated", user });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Profile could not be updated." });
     }
 };
 
@@ -315,6 +343,9 @@ const updateProfile = async (req, res) => {
 const changePassword = async (req, res) => {
     try {
         const { currentPassword, newPassword } = req.body;
+        if (typeof newPassword !== "string" || newPassword.length < 12) {
+            return res.status(400).json({ success: false, message: "New password must be at least 12 characters." });
+        }
         const user = await User.findById(req.user._id).select("+password");
 
         if (!(await user.comparePassword(currentPassword))) {
@@ -328,7 +359,7 @@ const changePassword = async (req, res) => {
 
         res.json({ success: true, message: "Password changed successfully" });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Password could not be changed." });
     }
 };
 
@@ -338,10 +369,12 @@ const forgotPassword = async (req, res) => {
         const { email } = req.body;
         const user = await User.findOne({ email: email?.toLowerCase() });
 
-        if (!user)
-            return res
-                .status(404)
-                .json({ success: false, message: "No user found with this email" });
+        if (!user) {
+            return res.json({
+                success: true,
+                message: "If an account exists for this email, a reset link will be sent.",
+            });
+        }
 
         const resetToken = crypto.randomBytes(32).toString("hex");
         user.resetPasswordToken = crypto
@@ -359,20 +392,24 @@ const forgotPassword = async (req, res) => {
              <p>You requested a password reset. Click the link below (valid for 15 minutes):</p>
              <a href="${resetUrl}" style="background:#4f46e5;color:#fff;padding:12px 24px;border-radius:6px;text-decoration:none;">Reset Password</a>
              <p>If you didn't request this, ignore this email.</p>`,
-        });
+        }).catch(() => {});
 
         res.json({
             success: true,
             message: "Password reset link sent to your email",
         });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Password reset could not be initiated." });
     }
 };
 
 // ─ RESET PASSWORD ─
 const resetPassword = async (req, res) => {
     try {
+        const password = String(req.body.password || "");
+        if (password.length < 12) {
+            return res.status(400).json({ success: false, message: "Password must be at least 12 characters." });
+        }
         const hashedToken = crypto
             .createHash("sha256")
             .update(req.params.token)
@@ -402,7 +439,7 @@ const resetPassword = async (req, res) => {
             message: "Password reset successfully. Please login.",
         });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Password could not be reset." });
     }
 };
 
@@ -424,7 +461,7 @@ const getUsers = async (req, res) => {
 
         res.json({ success: true, total, page: Number(page), data: users });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Users could not be retrieved." });
     }
 };
 
@@ -455,7 +492,7 @@ const toggleUserStatus = async (req, res) => {
             isActive: user.isActive,
         });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "User status could not be changed." });
     }
 };
 
@@ -476,7 +513,7 @@ const verifyEmail = async (req, res) => {
 
         res.json({ success: true, message: "Email verified successfully" });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Email verification could not be completed." });
     }
 };
 
@@ -495,7 +532,7 @@ const resendVerificationEmail = async (req, res) => {
     }
         res.json({ success: true, message: "Verification email sent" });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Verification email could not be sent." });
     }
 };
 

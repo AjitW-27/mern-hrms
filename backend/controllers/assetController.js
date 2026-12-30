@@ -34,7 +34,7 @@ const addAsset = async (req, res) => {
         if (error.code === 11000) {
             return res.status(400).json({ message: "Asset ID must be unique" });
         }
-        res.status(500).json({ message: "Error adding asset", error: error.message });
+        res.status(500).json({ success: false, message: "Asset could not be added." });
     }
 };
 
@@ -45,7 +45,7 @@ const getAssets = async (req, res) => {
         const assets = await Asset.find().populate("assignedTo", "fullName email department");
         res.status(200).json(assets);
     } catch (error) {
-        res.status(500).json({ message: "Error fetching assets", error: error.message });
+        res.status(500).json({ success: false, message: "Assets could not be retrieved." });
     }
 };
 

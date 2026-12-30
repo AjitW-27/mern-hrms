@@ -5,13 +5,14 @@ import { Alert, Box, Drawer, FormControl, Grid, InputLabel, MenuItem, Stack, Typ
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
-import DataGrid from "./DataGrid";
+import DataTable from "./DataTable";
 import PageHeader from "./PageHeader";
 import execReq from "../../lib/execReq";
 import { modulePayload } from "../../lib/moduleForm";
 import { fetchCollection } from "../../lib/collections";
 import { ConfirmDialog } from "./UI";
 import useAuthStore from "../../strore/authStore";
+import { validateForm, getServerFieldErrors } from "../../lib/validation";
 
 const nested = (row, path) =>
   String(path || "")
@@ -34,6 +35,8 @@ const ModulePage = ({
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({});
+  const [fieldErrors, setFieldErrors] = useState({});
+  const fieldRefs = React.useRef({});
   const [optionSets, setOptionSets] = useState({});
   const fields = useMemo(() => config.fields || [], [config.fields]);
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -56,6 +59,7 @@ const ModulePage = ({
   const load = useCallback(async () => {
     setLoading(true);
     setError("");
+    setFieldErrors({});
     try {
       const list = await fetchCollection(endpoint);
       setRows(transformItem ? list.map(transformItem) : list);
@@ -90,6 +94,7 @@ const ModulePage = ({
     setEditing(null);
     setForm(emptyForm);
     setError("");
+    setFieldErrors({});
     setDrawerOpen(true);
   };
   const openEdit = (row) => {
@@ -117,11 +122,11 @@ const ModulePage = ({
     }
   };
   const submit = async () => {
-    const required = fields.find(
-      (f) => f.required && !String(form[f.name] ?? "").trim(),
-    );
-    if (required) {
-      setError(`${required.label || required.name} is required.`);
+    const errors = validateForm(fields, form);
+    if (Object.keys(errors).length) {
+      setFieldErrors(errors);
+      setError("Please correct the highlighted fields before saving.");
+      fieldRefs.current[Object.keys(errors)[0]]?.focus?.();
       return;
     }
     setSaving(true);
@@ -135,6 +140,7 @@ const ModulePage = ({
       setDrawerOpen(false);
       setEditing(null);
     } catch (e) {
+      setFieldErrors(getServerFieldErrors(e));
       setError(
         e?.response?.data?.message ||
           "Save failed. Check the form and try again.",
@@ -180,10 +186,10 @@ const ModulePage = ({
           title={config.title}
           description={config.description}
           breadcrumbs={breadcrumbs}
-          // Action button removed from top header to move into DataGrid toolbar
+          // Action button removed from top header to move into the shared table toolbar
         />
       )}
-      <DataGrid
+      <DataTable
         rows={rows}
         loading={loading}
         error={!drawerOpen ? error : ""}
@@ -271,13 +277,12 @@ const ModulePage = ({
                     <FormControl fullWidth size="small">
                       <InputLabel>{field.label}</InputLabel>
                       <Select
+                        ref={(node) => { fieldRefs.current[field.name] = node; }}
                         label={field.label}
                         value={form[field.name] ?? ""}
+                        error={Boolean(fieldErrors[field.name])}
                         onChange={(e) =>
-                          setForm((v) => ({
-                            ...v,
-                            [field.name]: e.target.value,
-                          }))
+                          (setForm((v) => ({ ...v, [field.name]: e.target.value })), setFieldErrors((v) => ({ ...v, [field.name]: "" })))
                         }
                       >
                         {(optionSets[field.name] || field.options || []).map(
@@ -309,9 +314,11 @@ const ModulePage = ({
                           },
                         )}
                       </Select>
+                      {fieldErrors[field.name] && <Typography color="error" variant="caption" sx={{ display: "block", mt: 0.5 }}>{fieldErrors[field.name]}</Typography>}
                     </FormControl>
                   ) : (
                     <TextField
+                      inputRef={(node) => { fieldRefs.current[field.name] = node; }}
                       fullWidth
                       size="small"
                       label={field.label}
@@ -333,9 +340,9 @@ const ModulePage = ({
                       minRows={field.rows}
                       placeholder={field.placeholder}
                       value={form[field.name] ?? ""}
-                      onChange={(e) =>
-                        setForm((v) => ({ ...v, [field.name]: e.target.value }))
-                      }
+                      error={Boolean(fieldErrors[field.name])}
+                      helperText={fieldErrors[field.name] || ""}
+                      onChange={(e) => { setForm((v) => ({ ...v, [field.name]: e.target.value })); setFieldErrors((v) => ({ ...v, [field.name]: "" })); }}
                       required={field.required}
                     />
                   )}

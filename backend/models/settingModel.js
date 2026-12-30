@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 
 const settingsSchema = new mongoose.Schema({
+    organization: { type: mongoose.Schema.Types.ObjectId, ref: "Organization", index: true },
     companyName: { type: String, default: "Acme Corp" },
     supportEmail: { type: String, default: "admin@acme.com" },
     emailNotifications: { type: Boolean, default: true },

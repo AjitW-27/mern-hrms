@@ -8,7 +8,7 @@ import { fetchCollection } from "../../lib/collections";
 import useAuthStore from "../../strore/authStore";
 import LeaveApprovals from "./LeaveApprovals";
 
-const initialForm = { leaveType: "", managerId: "", fromDate: "", toDate: "", reason: "", supportingDocument: null };
+const initialForm = { employeeId: "", leaveType: "", fromDate: "", toDate: "", reason: "" };
 const idOf = value => String(value?._id || value?.id || value || "");
 export default function LeaveManagement() {
   const user = useAuthStore(state => state.user), location = useLocation();
@@ -32,15 +32,18 @@ export default function LeaveManagement() {
   }, [employeeId, canSelect, selectedEmployee]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { if (location.state?.approvals && canReview) setTab("approvals"); }, [location.key, location.state?.approvals, canReview]);
-  const canReadEmployees = canSelect || user?.rolePermissions?.employees?.read === true;
+  const canReadEmployees = canSelect;
   const loadEmployees = useCallback(async () => { if (!canReadEmployees) return; setRosterError(""); try { setEmployees(await fetchCollection("/employees")); } catch (err) { setRosterError(err?.response?.data?.message || "Unable to load employees."); } }, [canReadEmployees]);
   useEffect(() => { loadEmployees(); }, [loadEmployees]);
   const submit = async event => {
     event.preventDefault(); setFormError("");
+    if (canSelect && !form.employeeId) return setFormError("Select an employee.");
     if (!form.leaveType || !form.fromDate || !form.toDate || !form.reason.trim()) return setFormError("Complete the required fields.");
     if (form.toDate < form.fromDate) return setFormError("End date must be on or after the start date.");
+    const overlapping = rows.some(leave => ["pending", "approved"].includes(String(leave.status).toLowerCase()) && form.fromDate <= new Date(leave.toDate).toISOString().slice(0, 10) && form.toDate >= new Date(leave.fromDate).toISOString().slice(0, 10));
+    if (overlapping) return setFormError("You already have a leave request overlapping these dates.");
     setSaving(true);
-    try { const payload = new FormData(); Object.entries(form).forEach(([key, value]) => { if (value) payload.append(key, value); }); const response = await execReq.post("/leaves/apply", payload); if (!response.data?.success) throw new Error(response.data?.message || "Could not apply for leave."); setOpen(false); setForm(initialForm); await load(); }
+    try { const response = await execReq.post("/leaves/apply", form); if (!response.data?.success) throw new Error(response.data?.message || "Could not apply for leave."); setOpen(false); setForm(initialForm); await load(); }
     catch (err) { setFormError(err?.response?.data?.message || err.message); } finally { setSaving(false); }
   };
   const date = value => value ? new Date(value).toLocaleDateString("en-GB") : "\u2014";
@@ -51,17 +54,20 @@ export default function LeaveManagement() {
       {rosterError && <ErrorState error={rosterError} onRetry={loadEmployees} />}
       {canSelect && <Select label="Employee" value={employeeId} options={[{ value: "", label: "My employee profile" }, ...employees.map(employee => ({ value: idOf(employee), label: `${employee.fullName} (${employee.employeeId || employee.email || ""})` }))]} onChange={event => setEmployeeId(event.target.value)} sx={{ maxWidth: 360 }} />}
       {unlinked ? <EmptyState title="Employee profile required" description="Your account is not linked to an employee profile. Please contact HR." /> : <>
-        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2,1fr)", lg: "repeat(4,1fr)" }, gap: 2 }}>{Object.entries(balances).map(([key, value]) => <StatCard key={key} title={`${key.charAt(0).toUpperCase() + key.slice(1)} Leave`} value={typeof value === "object" ? value?.remaining ?? 0 : value} subtitle="Days remaining" loading={loading} />)}<StatCard title="Pending Requests" value={rows.filter(row => row.status === "pending").length} loading={loading} /></Box>
-        <DataTable rows={rows} columns={columns} loading={loading} error={error} onRetry={load} onRefresh={load} addBtn={!employeeId ? "Add Leave Request" : undefined} onAddClick={() => { setFormError(""); setOpen(true); }} filterFields={[{ field: "status", label: "Status", options: ["pending", "approved", "rejected", "cancelled"] }]} actions={!employeeId ? row => row.status === "pending" ? <Button variant="outline" size="small" onClick={() => setCancel(row)}>Cancel Request</Button> : null : undefined} />
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(3,minmax(0,1fr))", md: "repeat(3,200px)" }, gap: 1.5, overflowX: "auto" }}>
+          <StatCard title="Pending" value={rows.filter(row => row.status === "pending").length} subtitle="Requests" loading={loading} />
+          <StatCard title="Approved" value={rows.filter(row => row.status === "approved").length} subtitle="Requests" loading={loading} />
+          <StatCard title="Rejected" value={rows.filter(row => row.status === "rejected").length} subtitle="Requests" loading={loading} />
+        </Box>
+        <DataTable rows={rows} columns={columns} loading={loading} error={error} onRetry={load} onRefresh={load} addBtn={!employeeId ? "Apply Leave" : undefined} onAddClick={() => { setFormError(""); setOpen(true); }} actions={!employeeId ? row => row.status === "pending" ? <Button variant="outline" size="small" onClick={() => setCancel(row)}>Cancel Request</Button> : null : undefined} />
       </>}
     </>}
     <Modal open={open} onClose={saving ? undefined : () => setOpen(false)} title="Apply for Leave"><Box component="form" onSubmit={submit}><Stack spacing={2} sx={{ pt: 1 }}>
       {formError && <Alert severity="error">{formError}</Alert>}
+      {canSelect && <Select required label="Employee" value={form.employeeId} onChange={event => setForm({ ...form, employeeId: event.target.value })} options={[{ value: "", label: "Select employee" }, ...employees.map(employee => ({ value: idOf(employee), label: employee.fullName }))]} />}
       <Select required label="Leave Type" value={form.leaveType} onChange={event => setForm({ ...form, leaveType: event.target.value })} options={[{ value: "", label: "Select leave type" }, ...["casual", "sick", "earned", "unpaid"].map(value => ({ value, label: value.charAt(0).toUpperCase() + value.slice(1) }))]} />
-      <Select label="Approver" value={form.managerId} onChange={event => setForm({ ...form, managerId: event.target.value })} options={[{ value: "", label: "Assigned reporting manager" }, ...employees.map(employee => ({ value: idOf(employee), label: employee.fullName }))]} />
       <DatePicker required label="From Date" value={form.fromDate} onChange={event => setForm({ ...form, fromDate: event.target.value })} /><DatePicker required label="To Date" value={form.toDate} onChange={event => setForm({ ...form, toDate: event.target.value })} inputProps={{ min: form.fromDate }} />
       <Input required label="Reason" multiline minRows={3} value={form.reason} onChange={event => setForm({ ...form, reason: event.target.value })} />
-      <Input type="file" label="Supporting Document" InputLabelProps={{ shrink: true }} onChange={event => setForm({ ...form, supportingDocument: event.target.files?.[0] || null })} />
       <Stack direction="row" justifyContent="flex-end" spacing={1}><Button variant="outline" disabled={saving} onClick={() => setOpen(false)}>Cancel</Button><Button type="submit" variant="primary" loading={saving}>Submit Request</Button></Stack>
     </Stack></Box></Modal>
     <ConfirmDialog open={Boolean(cancel)} onClose={() => setCancel(null)} title="Cancel Leave Request" message="Cancel this pending leave request?" onConfirm={async () => { const response = await execReq.put(`/leaves/${cancel._id}/cancel`); if (!response.data?.success) throw new Error(response.data?.message || "Cancellation failed."); await load(); }} />

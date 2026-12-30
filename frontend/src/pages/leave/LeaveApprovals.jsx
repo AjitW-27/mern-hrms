@@ -1,7 +1,7 @@
 import { Button, Badge as Chip, Modal as Dialog, Input as TextField } from "../../components/common/UI";
 import React, { useCallback, useEffect, useState } from "react";
 import { Alert, Box, DialogActions, DialogContent, DialogTitle, Stack, Typography } from "@mui/material";
-import DataGrid from "../../components/common/DataGrid";
+import DataTable from "../../components/common/DataTable";
 import { fetchCollection } from "../../lib/collections";
 import execReq from "../../lib/execReq";
 
@@ -36,7 +36,7 @@ export default function LeaveApprovals() {
   return <Box>
     <Typography variant="body2" sx={{ mb: 2 }}>Review leave requests assigned to you. HR and administrators can review all requests.</Typography>
     
-    <DataGrid rows={rows.filter(row => [row.employee?.fullName, row.employee?.employeeId, row.leaveType, row.status].join(" ").toLowerCase().includes(search.toLowerCase()))}
+    <DataTable rows={rows.filter(row => [row.employee?.fullName, row.employee?.employeeId, row.leaveType, row.status].join(" ").toLowerCase().includes(search.toLowerCase()))}
       error={!decision ? error : ""} loading={loading} searchValue={search} searchPlaceholder="Search requests…" onSearchChange={setSearch}
       page={page} rowsPerPage={20} totalCount={total} onPageChange={(_, next) => setPage(next)} rowsPerPageOptions={[20]}
       config={{ onRefreshClick: load }} columns={[

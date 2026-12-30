@@ -1,7 +1,7 @@
 // import axios from "axios";
 
 // export const API_BASE_URL = String(
-//   import.meta.env.VITE_API_URL || "http://localhost:5000/api",
+//   import.meta.env.VITE_API_URL || "/api",
 // ).replace(/\/+$/, "");
 
 // export const SOCKET_BASE_URL = API_BASE_URL.replace(/\/api\/?$/, "");
@@ -74,17 +74,21 @@ const client = axios.create({
   timeout: 20000,
 });
 
-const getToken = () =>
-  localStorage.getItem("hrms_token") ||
-  localStorage.getItem("token") ||
-  sessionStorage.getItem("hrms_token") ||
-  sessionStorage.getItem("token");
+const storageKeys = ["hrms_token", "token"];
+const refreshKeys = ["hrms_refresh_token", "refreshToken"];
+const remembered = () => localStorage.getItem("rememberMe") === "true";
+const readFirst = (storage, keys) => keys.map((key) => storage.getItem(key)).find(Boolean) || "";
+const getToken = () => {
+  const preferred = remembered() ? localStorage : sessionStorage;
+  const fallback = remembered() ? sessionStorage : localStorage;
+  return readFirst(preferred, storageKeys) || readFirst(fallback, storageKeys);
+};
 
-const getRefreshToken = () =>
-  localStorage.getItem("hrms_refresh_token") ||
-  localStorage.getItem("refreshToken") ||
-  sessionStorage.getItem("hrms_refresh_token") ||
-  sessionStorage.getItem("refreshToken");
+const getRefreshToken = () => {
+  const preferred = remembered() ? localStorage : sessionStorage;
+  const fallback = remembered() ? sessionStorage : localStorage;
+  return readFirst(preferred, refreshKeys) || readFirst(fallback, refreshKeys);
+};
 
 const clearAuth = () => {
   ["token", "hrms_token", "refreshToken", "hrms_refresh_token", "rememberMe"].forEach((key) => {
@@ -96,7 +100,9 @@ const clearAuth = () => {
 };
 
 const storeTokens = ({ accessToken, refreshToken }) => {
-  const storage = localStorage.getItem("rememberMe") === "true" ? localStorage : sessionStorage;
+  const storage = remembered() ? localStorage : sessionStorage;
+  const otherStorage = storage === localStorage ? sessionStorage : localStorage;
+  [...storageKeys, ...refreshKeys].forEach((key) => otherStorage.removeItem(key));
   if (accessToken) {
     storage.setItem("token", accessToken);
     storage.setItem("hrms_token", accessToken);
@@ -105,6 +111,15 @@ const storeTokens = ({ accessToken, refreshToken }) => {
     storage.setItem("refreshToken", refreshToken);
     storage.setItem("hrms_refresh_token", refreshToken);
   }
+};
+
+export const persistAuthTokens = (accessToken, refreshToken, rememberMe = remembered()) => {
+  localStorage.setItem("rememberMe", String(Boolean(rememberMe)));
+  const storage = rememberMe ? localStorage : sessionStorage;
+  const otherStorage = rememberMe ? sessionStorage : localStorage;
+  [...storageKeys, ...refreshKeys].forEach((key) => otherStorage.removeItem(key));
+  if (accessToken) storageKeys.forEach((key) => storage.setItem(key, accessToken));
+  if (refreshToken) refreshKeys.forEach((key) => storage.setItem(key, refreshToken));
 };
 
 client.interceptors.request.use(
@@ -122,6 +137,13 @@ client.interceptors.request.use(
 );
 
 let refreshPromise = null;
+let redirectingForAuthFailure = false;
+
+const redirectToLogin = () => {
+  if (redirectingForAuthFailure || typeof window === "undefined" || window.location.pathname === "/") return;
+  redirectingForAuthFailure = true;
+  window.location.assign("/");
+};
 
 client.interceptors.response.use(
   (response) => response,
@@ -129,10 +151,21 @@ client.interceptors.response.use(
     const request = error?.config;
     const path = String(request?.url || "");
     const isAuthRequest = path.includes("/auth/login") || path.includes("/auth/refresh-token") || path.includes("/auth/google");
+    const status = error?.response?.status;
+
+    if (status === 403) {
+      console.warn("[api] Permission denied", {
+        method: request?.method?.toUpperCase(),
+        url: path,
+        code: error?.response?.data?.code,
+        message: error?.response?.data?.message,
+      });
+      return Promise.reject(error);
+    }
 
     // Invalid credentials must be shown by Login.jsx, not treated as an
     // expired session. Protected requests refresh once before signing out.
-    if (error?.response?.status !== 401 || !request || isAuthRequest || request._retry) {
+    if (status !== 401 || !request || isAuthRequest || request._retry) {
       return Promise.reject(error);
     }
 
@@ -148,8 +181,9 @@ client.interceptors.response.use(
         request.headers = request.headers || {};
         request.headers.Authorization = `Bearer ${payload.accessToken}`;
         return client(request);
-      } catch {
+      } catch (refreshError) {
         clearAuth();
+        console.warn("[api] Session refresh failed", { status: refreshError?.response?.status, message: refreshError?.response?.data?.message });
       } finally {
         refreshPromise = null;
       }
@@ -157,7 +191,7 @@ client.interceptors.response.use(
       clearAuth();
     }
 
-    if (window.location.pathname !== "/") window.location.assign("/");
+    redirectToLogin();
     return Promise.reject(error);
   }
 );
@@ -176,6 +210,15 @@ client.interceptors.response.use(
  */
 
 const execReq = (url, config = {}) => client.get(url, config);
+
+export const requirePathParam = (name, value, url = "") => {
+  if (value === undefined || value === null || String(value).trim() === "") {
+    const error = new Error(`Missing required path parameter: ${name}`);
+    console.error(`[api] ${error.message}`, { name, url });
+    throw error;
+  }
+  return encodeURIComponent(String(value));
+};
 
 execReq.get = (url, config = {}) => client.get(url, config);
 

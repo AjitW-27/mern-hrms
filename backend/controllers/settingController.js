@@ -3,9 +3,9 @@ const { clearRbacCache } = require("../middleware/authMiddleware");
 
 const getSettings = async (req, res) => {
   try {
-    let settings = await Settings.findOne();
+    let settings = await Settings.findOne({ organization: req.tenantId });
     if (!settings) {
-      settings = await Settings.create({ rbacEnabled: false, rbacModeInitialized: true });
+      settings = await Settings.create({ organization: req.tenantId, rbacEnabled: false, rbacModeInitialized: true });
     } else if (settings.rbacModeInitialized !== true) {
       // Existing installations created before the RBAC switch existed start
       // with access control disabled once, so all authenticated modules remain
@@ -29,7 +29,7 @@ const updateSettings = async (req, res) => {
     ["companyName", "supportEmail", "emailNotifications", "payrollAlerts", "rbacEnabled"].forEach((key) => {
       if (req.body[key] !== undefined) patch[key] = req.body[key];
     });
-    const settings = await Settings.findOneAndUpdate({}, patch, { new: true, upsert: true, setDefaultsOnInsert: true });
+    const settings = await Settings.findOneAndUpdate({ organization: req.tenantId }, { ...patch, organization: req.tenantId }, { new: true, upsert: true, setDefaultsOnInsert: true });
     if (patch.rbacEnabled !== undefined) clearRbacCache();
     res.status(200).json({ success: true, data: settings });
   } catch (error) {

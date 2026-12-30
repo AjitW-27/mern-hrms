@@ -21,7 +21,7 @@ const addExpense = async (req, res) => {
         await newExpense.save();
         res.status(201).json({ message: "Expense claim submitted successfully", data: newExpense });
     } catch (error) {
-        res.status(500).json({ message: "Error submitting expense", error: error.message });
+        res.status(500).json({ success: false, message: "Expense could not be submitted." });
     }
 };
 
@@ -31,7 +31,7 @@ const getMyExpenses = async (req, res) => {
         const expenses = await Expense.find({ employee: req.user.id }).sort({ createdAt: -1 });
         res.status(200).json(expenses);
     } catch (error) {
-        res.status(500).json({ message: "Error fetching your expenses", error: error.message });
+        res.status(500).json({ success: false, message: "Expenses could not be retrieved." });
     }
 };
 
@@ -45,7 +45,7 @@ const getAllExpenses = async (req, res) => {
 
         res.status(200).json(expenses);
     } catch (error) {
-        res.status(500).json({ message: "Error fetching all expenses", error: error.message });
+        res.status(500).json({ success: false, message: "Expenses could not be retrieved." });
     }
 };
 
@@ -67,7 +67,7 @@ const updateExpenseStatus = async (req, res) => {
         await expense.save();
         res.status(200).json({ message: `Expense ${status} successfully`, data: expense });
     } catch (error) {
-        res.status(500).json({ message: "Error updating expense status", error: error.message });
+        res.status(500).json({ success: false, message: "Expense status could not be updated." });
     }
 };
 

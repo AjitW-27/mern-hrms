@@ -1,7 +1,7 @@
 import { Input as TextField, Button, IconButton } from "../../components/common/UI";
 import { colors as themeColors } from "../../theme/designTokens";
-import React, { useState } from "react";
-import { Box, Typography, Grid } from "@mui/material";
+import React, { useEffect, useState } from "react";
+import { Box, Typography, Grid, MenuItem, Alert } from "@mui/material";
 import {
   ArrowBack as ArrowBackIcon,
   Save as SaveIcon,
@@ -14,9 +14,13 @@ const AddDepartment = () => {
 
   const [formData, setFormData] = useState({
     name: "",
+    code: "",
     head: "",
+    status: "active",
     description: "",
   });
+  const [users, setUsers] = useState([]), [saving, setSaving] = useState(false), [error, setError] = useState("");
+  useEffect(() => { execReq("/admin/users").then(({ data }) => setUsers((data.data || []).filter((u) => u.isActive !== false))).catch(() => {}); }, []);
 
   // Handle input changes
   const handleChange = (e) => {
@@ -30,8 +34,9 @@ const AddDepartment = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    setSaving(true); setError("");
     try {
-      const response = await execReq.post("/departments", formData);
+      const response = await execReq.post("/departments", { ...formData, head: formData.head || null });
       const data = response.data;
 
       if (data?.success === false) {
@@ -43,8 +48,8 @@ const AddDepartment = () => {
       navigate("/dashboard/departments");
     } catch (error) {
       console.error("Network or Server Error:", error);
-      alert("Failed to connect to the server.");
-    }
+      setError(error?.response?.data?.message || "Unable to save department.");
+    } finally { setSaving(false); }
   };
 
   // Light theme input styles
@@ -136,6 +141,7 @@ const AddDepartment = () => {
           <Typography fontSize={18} fontWeight={600} mb={3} color={themeColors.navyDark}>
             Department Details
           </Typography>
+          {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
           <Grid container spacing={3}>
             {/* Department Name */}
@@ -150,6 +156,7 @@ const AddDepartment = () => {
                 sx={inputStyles}
               />
             </Grid>
+            <Grid item xs={12} sm={6}><TextField fullWidth label="Code" name="code" value={formData.code} onChange={handleChange} required sx={inputStyles} /></Grid>
 
             {/* Head of Department */}
             <Grid item xs={12} sm={6}>
@@ -157,11 +164,12 @@ const AddDepartment = () => {
                 fullWidth
                 label="Head of Department"
                 name="head"
-                value={formData.head}
+                select value={formData.head}
                 onChange={handleChange}
                 sx={inputStyles}
-              />
+              >{<MenuItem value="">No manager</MenuItem>}{users.map((u) => <MenuItem key={u._id} value={u._id}>{u.name} ({u.email})</MenuItem>)}</TextField>
             </Grid>
+            <Grid item xs={12} sm={6}><TextField select fullWidth label="Status" name="status" value={formData.status} onChange={handleChange} sx={inputStyles}><MenuItem value="active">Active</MenuItem><MenuItem value="inactive">Inactive</MenuItem></TextField></Grid>
 
             {/* Description */}
             <Grid item xs={12}>
@@ -204,6 +212,7 @@ const AddDepartment = () => {
             <Button
               variant="contained"
               type="submit"
+              disabled={saving}
               startIcon={<SaveIcon />}
               sx={{
                 background: themeColors.purple,

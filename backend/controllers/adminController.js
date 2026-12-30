@@ -78,20 +78,56 @@ const getUsers = asyncHandler(async (req, res) => {
 });
 
 const createUser = asyncHandler(async (req, res) => {
-  const { name, email, password, mobileNo, role, roleId, organization, department, employeeRef, avatar, isActive = true } = req.body;
-  if (!name || !email || !mobileNo) {
-    return res.status(400).json({ success: false, message: "name, email and mobileNo are required" });
+  const { name, email, password, mobileNo, role, roleId, department, employeeRef, avatar, isActive = true } = req.body;
+  if (!name || !email || !mobileNo || !password || (!role && !roleId)) {
+    return res.status(400).json({ success: false, message: "Name, email, mobile number, password and role are required." });
+  }
+  if (String(password).length < 12 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+    return res.status(400).json({ success: false, message: "Password must be at least 12 characters and include letters and numbers." });
   }
 
-  let normalizedRole = sanitizeRoleCode(role || "employee");
-  if (roleId) { const selectedRole = await Role.findById(roleId).select("code name"); if (!selectedRole) return res.status(400).json({ success:false, message:"Invalid role" }); normalizedRole = sanitizeRoleCode(selectedRole.code || selectedRole.name); }
-  const validRole = await Role.findOne({ $or: [{ code: normalizedRole }, { name: normalizedRole }] });
-  if (!validRole && !["superadmin","admin","hr","manager","employee"].includes(normalizedRole)) {
-    return res.status(400).json({ success: false, message: "Invalid role" });
+  const callerRole = sanitizeRoleCode(req.user?.role?.code || req.user?.role);
+  const isSuperAdminCaller = ["superadmin", "super_admin"].includes(callerRole);
+  const callerOrgId = req.user?.organization?._id || req.user?.organization || req.tenantId || null;
+
+  let targetOrganization = callerOrgId;
+  if (isSuperAdminCaller && req.body.organization) {
+    if (!/^[a-f0-9]{24}$/i.test(String(req.body.organization))) {
+      return res.status(400).json({ success: false, message: "Invalid organization." });
+    }
+    const orgExists = await Organization.exists({ _id: req.body.organization });
+    if (!orgExists) {
+      return res.status(400).json({ success: false, message: "Organization not found." });
+    }
+    targetOrganization = req.body.organization;
   }
-  if (validRole && validRole.isActive === false) {
+
+  if (!targetOrganization) {
+    return res.status(400).json({ success: false, message: "Organization is required." });
+  }
+
+  let validRole = null;
+  if (roleId) {
+    if (!/^[a-f0-9]{24}$/i.test(String(roleId))) {
+      return res.status(400).json({ success: false, message: "Invalid role" });
+    }
+    validRole = await Role.findOne({ _id: roleId, organization: targetOrganization }).select("code name isActive");
+  } else {
+    const normalizedRole = sanitizeRoleCode(role);
+    validRole = await Role.findOne({
+      organization: targetOrganization,
+      $or: [{ code: normalizedRole.toUpperCase() }, { name: normalizedRole.replace(/_/g, " ") }, { name: normalizedRole }]
+    }).select("code name isActive");
+  }
+
+  if (!validRole) {
+    return res.status(400).json({ success: false, message: "Role does not exist in this organization." });
+  }
+  if (validRole.isActive === false) {
     return res.status(400).json({ success: false, message: "Selected role is inactive" });
   }
+
+  const normalizedRole = sanitizeRoleCode(validRole.code || validRole.name);
 
   const exists = await User.findOne({ email: String(email).toLowerCase() });
   if (exists) {
@@ -101,35 +137,39 @@ const createUser = asyncHandler(async (req, res) => {
   const user = new User({
     name: String(name).trim(),
     email: String(email).toLowerCase().trim(),
-    password: password || process.env.DEFAULT_TEMP_PASSWORD || "Temp@12345",
+    password,
     mobileNo: String(mobileNo).trim(),
-    role: normalizedRole,
-    organization: organization || null,
+    role: validRole.code,
+    organization: targetOrganization,
     department: department || null,
     employeeRef: employeeRef || null,
     avatar: avatar || null,
     isActive: Boolean(isActive)
   });
 
-  const linkedEmployee = await resolveEmployee({ email: user.email, employeeRef: user.employeeRef, required: user.role === "employee" });
+  const linkedEmployee = await resolveEmployee({ email: user.email, employeeRef: user.employeeRef, required: normalizedRole === "employee" });
   await saveLinkedUser(user, linkedEmployee);
 
   await audit({
+    organization: targetOrganization,
     actor: req.user?._id,
     action: "create",
     entityType: "User",
     entityId: user._id,
-    after: user.toObject(),
+    after: { _id: user._id, name: user.name, email: user.email, role: user.role, organization: user.organization },
     metadata: { module: "users" },
     req
   });
 
-  const created = await User.findById(user._id).populate("organization", "name code").populate("employeeRef", "employeeId fullName designation department avatar");
+  const created = await User.findById(user._id)
+    .select("-password -refreshToken -refreshTokenVersion -resetPasswordToken -resetPasswordExpire -emailVerificationToken -emailVerificationExpire -twoFactorSecret")
+    .populate("organization", "name code")
+    .populate("employeeRef", "employeeId fullName designation department avatar");
   res.status(201).json({ success: true, data: created });
 });
 
 const updateUser = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.params.id);
+  const user = await User.findOne({ _id: req.params.id, organization: req.tenantId });
   if (!user) {
     return res.status(404).json({ success: false, message: "User not found" });
   }
@@ -137,19 +177,21 @@ const updateUser = asyncHandler(async (req, res) => {
   const before = user.toObject();
   for (const field of ["organization", "employeeRef", "roleId"]) if (req.body[field] === "") req.body[field] = field === "organization" ? null : undefined;
 
-  const patch = ["name", "email", "mobileNo", "department", "organization", "employeeRef", "avatar", "isActive"];
+  const patch = ["name", "email", "mobileNo", "department", "employeeRef", "avatar", "isActive"];
   patch.forEach((field) => {
     if (req.body[field] !== undefined) user[field] = req.body[field];
   });
 
   if (req.body.roleId) {
-    const selectedRole = await Role.findById(req.body.roleId).select("code name isActive");
+    if (String(req.user?._id) === String(user._id)) return res.status(403).json({ success: false, message: "You cannot change your own role." });
+    const selectedRole = await Role.findOne({ _id: req.body.roleId, $or: [{ organization: req.tenantId }, { organization: null }] }).select("code name isActive");
     if (!selectedRole) return res.status(400).json({ success:false, message:"Invalid role" });
     if (selectedRole.isActive === false) return res.status(400).json({ success:false, message:"Selected role is inactive" });
     user.role = sanitizeRoleCode(selectedRole.code || selectedRole.name);
   } else if (req.body.role !== undefined) {
     const requestedRole = sanitizeRoleCode(req.body.role);
-    const selectedRole = await Role.findOne({ $or: [{ code: requestedRole }, { name: requestedRole }] }).select("code name isActive");
+    if (String(req.user?._id) === String(user._id)) return res.status(403).json({ success: false, message: "You cannot change your own role." });
+    const selectedRole = await Role.findOne({ $or: [{ organization: req.tenantId }, { organization: null }], $and: [{ $or: [{ code: requestedRole }, { name: requestedRole }] }] }).select("code name isActive");
     if (!selectedRole && !["superadmin","admin","hr","manager","employee"].includes(requestedRole)) return res.status(400).json({ success:false, message:"Invalid role" });
     if (selectedRole?.isActive === false) return res.status(400).json({ success:false, message:"Selected role is inactive" });
     user.role = sanitizeRoleCode(selectedRole?.code || selectedRole?.name || requestedRole);
@@ -209,16 +251,16 @@ const deleteUser = asyncHandler(async (req, res) => {
 
 const assignRole = asyncHandler(async (req, res) => {
   const { roleId, roleCode } = req.body;
-  const user = await User.findById(req.params.id);
+  const user = await User.findOne({ _id: req.params.id, organization: req.tenantId });
   if (!user) {
     return res.status(404).json({ success: false, message: "User not found" });
   }
 
   let roleDoc = null;
   if (roleId) {
-    roleDoc = await Role.findById(roleId);
+    roleDoc = await Role.findOne({ _id: roleId, $or: [{ organization: req.tenantId }, { organization: null }] });
   } else if (roleCode) {
-    roleDoc = await Role.findOne({ $or: [{ code: sanitizeRoleCode(roleCode) }, { name: sanitizeRoleCode(roleCode) }] });
+    roleDoc = await Role.findOne({ $or: [{ organization: req.tenantId }, { organization: null }], $and: [{ $or: [{ code: sanitizeRoleCode(roleCode) }, { name: sanitizeRoleCode(roleCode) }] }] });
   }
 
   const targetRole = sanitizeRoleCode(roleDoc?.code || roleDoc?.name || roleCode);
@@ -226,6 +268,7 @@ const assignRole = asyncHandler(async (req, res) => {
     return res.status(400).json({ success: false, message: "roleId or roleCode is required" });
   }
 
+  if (String(req.user?._id) === String(user._id)) return res.status(403).json({ success: false, message: "You cannot change your own role." });
   const before = user.toObject();
   user.role = targetRole;
   await user.save();

@@ -34,6 +34,10 @@ const ensureDefaultRoles = async () => {
 };
 
 const bootstrap = async () => {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("Database seed scripts are disabled in production.");
+  }
+
   const orgCount = await Organization.countDocuments();
   if (!orgCount) {
     await Organization.create({
@@ -62,14 +66,18 @@ const bootstrap = async () => {
   }
 
   const adminRole = await Role.findOne({ code: "superadmin" });
-  const adminEmail = process.env.SEED_ADMIN_EMAIL || "admin@hrms.local";
+  const adminEmail = process.env.SEED_ADMIN_EMAIL;
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+  if (!adminEmail || !adminPassword || adminPassword.length < 12) {
+    throw new Error("SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD (12+ characters) are required.");
+  }
   const existingUser = await User.findOne({ email: adminEmail });
 
   if (!existingUser) {
     await User.create({
       name: process.env.SEED_ADMIN_NAME || "System Admin",
       email: adminEmail,
-      password: process.env.SEED_ADMIN_PASSWORD || "Admin@12345",
+      password: adminPassword,
       mobileNo: process.env.SEED_ADMIN_MOBILE || "9999999999",
       role: "superadmin",
       isActive: true

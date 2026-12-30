@@ -99,7 +99,7 @@ const MODULES = [
   ],
 ];
 const GROUPS = [
-  "All",
+  // "All",
   "People & Access",
   "Organization",
   "Communication",
@@ -122,7 +122,7 @@ const iconTone = {
 
 const AdminOverview = () => {
   const navigate = useNavigate();
-  const [group, setGroup] = useState("All");
+  const [group, setGroup] = useState("Platform");
   const [query, setQuery] = useState("");
   const [recent, setRecent] = useState([]);
   useEffect(() => {

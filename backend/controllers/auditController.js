@@ -2,10 +2,17 @@ const AuditLog = require("../models/auditLogModel");
 const asyncHandler = require("../utils/asyncHandler");
 
 const listAuditLogs = asyncHandler(async (req, res) => {
-  const { actor, entityType, from, to, page = 1, limit = 50 } = req.query;
+  const { actor, entityType, search, from, to, page = 1, limit = 50 } = req.query;
   const filter = { organization: req.tenantId };
   if (actor) filter.actor = actor;
   if (entityType) filter.entityType = entityType;
+  if (search) {
+    filter.$or = [
+      { action: { $regex: String(search).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" } },
+      { entityType: { $regex: String(search).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" } },
+      { ipAddress: { $regex: String(search).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" } },
+    ];
+  }
   if (from || to) {
     filter.createdAt = {};
     if (from) filter.createdAt.$gte = new Date(from);

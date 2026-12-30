@@ -3,7 +3,9 @@ const router = express.Router();
 const { protect, authorizeRoles } = require("../middleware/authMiddleware");
 const { getSettings, updateSettings } = require("../controllers/settingController");
 
-router.get("/", protect, getSettings);
-router.put("/", protect, authorizeRoles("superadmin", "admin", "hr"), updateSettings);
+const { requireTenant } = require("../middleware/tenantContext");
+router.use(protect, requireTenant);
+router.get("/", getSettings);
+router.put("/", authorizeRoles("superadmin", "admin", "hr"), updateSettings);
 
 module.exports = router;

@@ -4,9 +4,11 @@
 
 module.exports = function tenantIsolationPlugin(schema) {
   // 1. Add tenantId field
-  schema.add({
-    tenantId: { type: String, required: true, index: true }
-  });
+  if (!schema.path("tenantId")) {
+    schema.add({
+      tenantId: { type: String, required: true, index: true }
+    });
+  }
 
   // 2. Helper to inject tenantId into query conditions
   function applyTenantId(next) {

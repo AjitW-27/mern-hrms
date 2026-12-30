@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Box, Checkbox, InputAdornment, Menu, MenuItem, Stack, LinearProgress, TableSortLabel, Tooltip, Typography } from "@mui/material";
-import { Add, FileDownloadOutlined, FilterAltOutlined, MoreVert, RefreshOutlined, Search, ViewColumnOutlined, FirstPage, LastPage, ChevronLeft, ChevronRight } from "@mui/icons-material";
-import { Avatar, Badge, Button, Card, EmptyState, ErrorState, IconButton, Input, SearchInput, Select, Skeleton } from "./UI";
+import { Add, DeleteOutline, EditOutlined, FileDownloadOutlined, FilterAltOutlined, RefreshOutlined, Search, ViewColumnOutlined, VisibilityOutlined, FirstPage, LastPage, ChevronLeft, ChevronRight } from "@mui/icons-material";
+import { Avatar, Badge, Button, Card, ConfirmDialog, EmptyState, ErrorState, IconButton, Input, SearchInput, Select, Skeleton } from "./UI";
 import { colors } from "../../theme/designTokens";
 import { downloadBlob } from "../../lib/exportUtils";
 
@@ -10,9 +10,14 @@ const textValue = value => value == null ? "" : typeof value === "object" ? valu
 const titleCase = value => String(value || "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]/g, " ").replace(/\b\w/g, letter => letter.toUpperCase());
 const addLabel = value => String(value || "").replace(/^add(?=[A-Za-z])/, "Add ").replace(/([a-z])([A-Z])/g, "$1 $2");
 function RowActions({ row, onView, onEdit, onDelete, actions }) {
-  const [anchor, setAnchor] = useState(null);
-  const invoke = fn => { setAnchor(null); fn(row); };
-  return <><Tooltip title="Record actions"><IconButton size="small" aria-label="Record actions" aria-haspopup="menu" aria-expanded={Boolean(anchor)} onClick={event => setAnchor(event.currentTarget)}><MoreVert fontSize="small" /></IconButton></Tooltip><Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>{onView && <MenuItem onClick={() => invoke(onView)}>View</MenuItem>}{onEdit && <MenuItem onClick={() => invoke(onEdit)}>Edit</MenuItem>}{onDelete && <MenuItem onClick={() => invoke(onDelete)}>Delete</MenuItem>}{actions && <Box sx={{ px: 1 }}>{typeof actions === "function" ? actions(row) : actions}</Box>}</Menu></>;
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  return <>
+    {onView && <Tooltip title="View"><IconButton size="small" aria-label="View" onClick={() => onView(row)}><VisibilityOutlined fontSize="small" /></IconButton></Tooltip>}
+    {onEdit && <Tooltip title="Edit"><IconButton size="small" aria-label="Edit" onClick={() => onEdit(row)}><EditOutlined fontSize="small" /></IconButton></Tooltip>}
+    {onDelete && <Tooltip title="Delete"><IconButton size="small" aria-label="Delete" color="error" onClick={() => setDeleteOpen(true)}><DeleteOutline fontSize="small" /></IconButton></Tooltip>}
+    {actions && <Box component="span" sx={{ ml: 0.5 }}>{typeof actions === "function" ? actions(row) : actions}</Box>}
+    <ConfirmDialog open={deleteOpen} title="Delete record?" message="This action cannot be undone. Please confirm." danger confirmLabel="Delete" onClose={() => setDeleteOpen(false)} onConfirm={() => onDelete(row)} />
+  </>;
 }
 export default function DataTable({ columns = [], rows = [], loading = false, error, onRetry, onRefresh, config = {}, searchValue, onSearchChange, searchPlaceholder = "Search records", page, onPageChange, rowsPerPage, onRowsPerPageChange, rowsPerPageOptions = [10, 25, 50, 100], totalCount, paginationMode = "client", pagination = true, toolbar = true, toolbarLeft, toolbarActions, filters, filterFields, onFilterChange, renderGrid, addBtn, onAddClick, actions, onView, onEdit, onDelete, emptyMessage = "Create a record or adjust your filters.", fill = true, minHeight, maxHeight, getRowId = row => row._id || row.id, rowSx, pageName, minWidth, ...props }) {
   const root = useRef(null);

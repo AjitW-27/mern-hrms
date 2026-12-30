@@ -279,59 +279,6 @@ export const createApplicationTheme = (
 
       MuiTableRow: { styleOverrides: { root: { height: 48, "&.MuiTableRow-hover:hover": { backgroundColor: tokens.hover } }, head: { height: "auto" } } },
 
-      MuiDataGrid: {
-        styleOverrides: {
-          root: {
-            borderRadius: "4px",
-            border: `1px solid ${tokens.border}`,
-            backgroundColor: tokens.surface,
-          },
-
-          columnHeaders: {
-            backgroundColor: tokens.tableHeader,
-            color: tokens.text,
-            borderBottom: `1px solid ${tokens.border}`,
-          },
-
-          columnHeader: {
-            backgroundColor: themeColors.pageBg,
-
-            "&:focus": {
-              outline: "none",
-            },
-
-            "&:focus-within": {
-              outline: "none",
-            },
-          },
-
-          columnHeaderTitle: {
-            fontWeight: 600,
-          },
-
-          cell: {
-            borderColor: themeColors.tableHeader,
-
-            "&:focus": {
-              outline: "none",
-            },
-
-            "&:focus-within": {
-              outline: "none",
-            },
-          },
-
-          footerContainer: {
-            borderTop: `1px solid ${tokens.border}`,
-          },
-
-          toolbarContainer: {
-            backgroundColor: tokens.surface,
-            borderBottom: `1px solid ${tokens.border}`,
-          },
-        },
-      },
-
       MuiDialog: {
         styleOverrides: {
           paper: {

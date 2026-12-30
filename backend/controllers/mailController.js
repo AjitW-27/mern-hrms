@@ -301,8 +301,10 @@ const sendExternalSmtp = async (sentDoc) => {
     await sentDoc.save();
     return { deliveryOk: true };
   } catch (error) {
-    sentDoc.deliveryStatus = "failed";
+    const notConfigured = /not configured|missing or placeholder/i.test(String(error.message || ""));
+    sentDoc.deliveryStatus = notConfigured ? "partial" : "failed";
     sentDoc.deliveryError = error.message || "External email delivery failed.";
+    sentDoc.rejectedRecipients = [...new Set([...(sentDoc.rejectedRecipients || []), ...externalSet])];
     await sentDoc.save();
     return { deliveryOk: false, error: sentDoc.deliveryError };
   }
@@ -677,13 +679,13 @@ const sendMail = asyncHandler(async (req, res) => {
   await deliverInternalCopies({ sentDoc, to: enrichedTo, cc: enrichedCc, bcc: enrichedBcc, userByEmail, io });
 
   if (externalEmails.length > 0) {
-    const smtpResult = await sendExternalSmtp(sentDoc);
+    // SMTP must not delay or undo internal delivery. The persisted sent item
+    // carries external recipients and the background attempt updates its status.
+    setImmediate(() => sendExternalSmtp(sentDoc).catch(() => {}));
     return res.status(201).json({
       success: true,
-      deliveryOk: smtpResult.deliveryOk,
-      message: smtpResult.deliveryOk
-        ? "Message sent via SMTP."
-        : smtpResult.error || "External email delivery failed.",
+      deliveryOk: true,
+      message: "Message saved. Internal recipients received it; external delivery is processing.",
       data: serializeMail(sentDoc),
     });
   }

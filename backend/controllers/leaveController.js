@@ -6,13 +6,14 @@ const { sendEmail } = require("../utils/emailService");
 const { getUserRoleCode } = require("../middleware/authMiddleware");
 
 // Helper to reliably find and link employee for the logged in user
-const getEmployeeForUser = async (user) => {
+const getEmployeeForUser = async (user, tenantId) => {
     if (!user) return null;
 
     const { resolveEmployee, saveLinkedUser } = require("../services/employeeLinkService");
     let employee;
     try {
         employee = await resolveEmployee({ userId: user._id, email: user.email, employeeRef: user.employeeRef, required: true });
+        if (tenantId && employee && String(employee.tenantId) !== String(tenantId)) return null;
         if (employee && (!employee.userId || !user.employeeRef)) {
             const account = await User.findById(user._id);
             if (account) await saveLinkedUser(account, employee);
@@ -28,10 +29,14 @@ const getEmployeeForUser = async (user) => {
 // ─── APPLY LEAVE ──────────────────────────────────────────────────────────────
 const applyLeave = async (req, res) => {
     try {
-        const { leaveType, fromDate, toDate, reason, halfDayPeriod, managerId } = req.body;
+        const { leaveType, fromDate, toDate, reason, halfDayPeriod, managerId, employeeId } = req.body;
         const isHalfDay = req.body.isHalfDay === true || req.body.isHalfDay === "true";
 
-        const employee = await getEmployeeForUser(req.user);
+        let employee = await getEmployeeForUser(req.user, req.tenantId);
+        const role = getUserRoleCode(req.user);
+        if (employeeId && ["admin", "hr", "superadmin", "super_admin"].includes(role)) {
+            employee = await Employee.findOne({ _id: employeeId, tenantId: req.tenantId });
+        }
         if (!employee) {
             return res.status(404).json({
                 success: false,
@@ -110,14 +115,14 @@ const applyLeave = async (req, res) => {
 
         res.status(201).json({ success: true, message: "Leave applied successfully", data: leave });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Leave request could not be processed." });
     }
 };
 
 // ─── GET MY LEAVES ────────────────────────────────────────────────────────────
 const getMyLeaves = async (req, res) => {
     try {
-        const employee = await getEmployeeForUser(req.user);
+        const employee = await getEmployeeForUser(req.user, req.tenantId);
         if (!employee) {
             return res.json({ success: true, employeeLinked: false, leaveBalance: {}, data: [], message: "Your account is not linked to an employee profile. Please contact HR." });
         }
@@ -145,7 +150,7 @@ const getMyLeaves = async (req, res) => {
 
         res.json({ success: true, employeeLinked: true, leaveBalance, data: leaves });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Leave requests could not be retrieved." });
     }
 };
 
@@ -154,6 +159,8 @@ const getAllLeaves = async (req, res) => {
     try {
         const { status, department, leaveType, page = 1, limit = 20 } = req.query;
         const filter = (req.userRole || getUserRoleCode(req.user)) === "manager" ? { approver: req.user._id } : {};
+        const tenantEmployees = await Employee.find({ tenantId: req.tenantId }).select("_id").lean();
+        filter.employee = { $in: tenantEmployees.map((employee) => employee._id) };
         if (status) filter.status = status;
         if (leaveType) filter.leaveType = leaveType;
 
@@ -175,7 +182,7 @@ const getAllLeaves = async (req, res) => {
 
         res.json({ success: true, total, page: Number(page), data: leaves });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Leave request could not be updated." });
     }
 };
 
@@ -184,7 +191,10 @@ const updateLeaveStatus = async (req, res) => {
     try {
         const { status, comment } = req.body;
         if (!["approved", "rejected"].includes(status)) return res.status(400).json({ success: false, message: "Choose approved or rejected" });
-        const leave = await Leave.findById(req.params.id).populate("employee");
+        const leave = await Leave.findById(req.params.id).populate({
+            path: "employee",
+            match: { tenantId: req.tenantId },
+        });
         if (!leave) return res.status(404).json({ success: false, message: "Leave not found" });
 
         // Only pending leaves can be updated
@@ -196,10 +206,10 @@ const updateLeaveStatus = async (req, res) => {
         const isPrivileged = ["admin", "hr", "superadmin", "super_admin"].includes(req.userRole || getUserRoleCode(req.user));
         const isOwner = leave.employee?.userId?.toString() === req.user._id.toString();
         const isApprover = leave.approver && leave.approver.toString() === req.user._id.toString();
+        if (isOwner) {
+            return res.status(403).json({ success: false, message: "Employees cannot approve their own leave requests" });
+        }
         if (!isPrivileged) {
-            if (isOwner) {
-                return res.status(403).json({ success: false, message: "Employees cannot approve their own leave requests" });
-            }
             if (!isApprover) {
                 return res.status(403).json({ success: false, message: "Not authorized to approve this leave" });
             }
@@ -254,7 +264,7 @@ const updateLeaveStatus = async (req, res) => {
 
         res.json({ success: true, message: `Leave ${status} successfully`, data: leave });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Leave balance could not be retrieved." });
     }
 };
 
@@ -262,10 +272,13 @@ const updateLeaveStatus = async (req, res) => {
 // ─── CANCEL LEAVE ─────────────────────────────────────────────────────────────
 const cancelLeave = async (req, res) => {
     try {
-        const leave = await Leave.findById(req.params.id).populate("employee");
+        const leave = await Leave.findById(req.params.id).populate({
+            path: "employee",
+            match: { tenantId: req.tenantId },
+        });
         if (!leave) return res.status(404).json({ success: false, message: "Leave not found" });
 
-        const employee = await getEmployeeForUser(req.user);
+        const employee = await getEmployeeForUser(req.user, req.tenantId);
         const isOwner = employee && leave.employee?._id?.toString() === employee._id.toString();
         const isPrivileged = ["admin", "hr"].includes(req.user.role);
 
@@ -292,7 +305,7 @@ const cancelLeave = async (req, res) => {
 
         res.json({ success: true, message: "Leave cancelled successfully" });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Leave request could not be approved." });
     }
 };
 
@@ -318,7 +331,7 @@ const getLeaveStats = async (req, res) => {
 
         res.json({ success: true, data: stats });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Leave request could not be rejected." });
     }
 };
 

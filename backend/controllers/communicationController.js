@@ -1,4 +1,6 @@
 const mongoose = require("mongoose");
+const fs = require("fs");
+const path = require("path");
 const User = require("../models/userModel");
 const { Conversation, Message, Meeting, CallLog } = require("../models/communicationModel");
 const asyncHandler = require("../utils/asyncHandler");
@@ -14,8 +16,28 @@ const findConversationForUser = async (conversationId, userId) => {
   return Conversation.findOne({ _id: conversationId, participants: userId });
 };
 
+const serializeMessage = (item) => ({
+  ...item,
+  reactions: (item.reactions || []).map((reaction) => ({ user: String(reaction.user), emoji: reaction.emoji })),
+  attachments: (item.attachments || []).map((attachment) => ({
+    _id: String(attachment._id),
+    originalName: attachment.originalName,
+    mimeType: attachment.mimeType,
+    size: attachment.size,
+    downloadUrl: `/api/communication/conversations/${item.conversation?._id || item.conversation}/messages/${item._id}/attachments/${attachment._id}`,
+  })),
+});
+
+const emitMessageEvent = (req, conversation, message) => {
+  const io = req.app.get("io");
+  if (!io) return;
+  const payload = serializeMessage(message.toObject ? message.toObject() : message);
+  io.to(`conversation_${conversation._id}`).emit("communication:message-updated", payload);
+  for (const participantId of conversation.participants || []) io.to(`user_${participantId}`).emit("communication:message-updated", payload);
+};
+
 const listContacts = asyncHandler(async (req, res) => {
-  const users = await User.find({ _id: { $ne: req.user._id }, isSystemBot: { $ne: true }, isActive: { $ne: false } })
+  const users = await User.find({ organization: req.user.organization, _id: { $ne: req.user._id }, isSystemBot: { $ne: true }, isActive: { $ne: false } })
     .select("name email role department avatar designation employeeId")
     .sort({ name: 1 })
     .limit(200)
@@ -116,7 +138,7 @@ const createConversation = asyncHandler(async (req, res) => {
     return res.status(400).json({ success: false, message: "At least one valid participant is required." });
   }
 
-  const users = await User.find({ _id: { $in: cleanIds }, isActive: { $ne: false } }).select("_id").lean();
+  const users = await User.find({ organization: req.user.organization, _id: { $in: cleanIds }, isActive: { $ne: false } }).select("_id").lean();
   if (users.length !== cleanIds.length) {
     return res.status(404).json({ success: false, message: "One or more participants were not found." });
   }
@@ -132,6 +154,7 @@ const createConversation = asyncHandler(async (req, res) => {
 
   if (!conversation) {
     conversation = await Conversation.create({
+      tenantId: String(req.tenantId),
       participants: cleanIds,
       type: cleanIds.length === 2 ? "direct" : "group",
       title: String(req.body.title || "").trim(),
@@ -162,7 +185,7 @@ const listMessages = asyncHandler(async (req, res) => {
     { $addToSet: { readBy: req.user._id } }
   );
 
-  res.json({ success: true, data });
+  res.json({ success: true, data: data.map(serializeMessage) });
 });
 
 const markConversationRead = asyncHandler(async (req, res) => {
@@ -176,18 +199,69 @@ const markConversationRead = asyncHandler(async (req, res) => {
   res.json({ success: true });
 });
 
+const updateMessage = asyncHandler(async (req, res) => {
+  const conversation = await findConversationForUser(req.params.conversationId, req.user._id);
+  if (!conversation) return res.status(404).json({ success: false, message: "Conversation not found." });
+  const message = await Message.findOne({ _id: req.params.messageId, conversation: conversation._id });
+  if (!message) return res.status(404).json({ success: false, message: "Message not found." });
+  if (String(message.sender) !== String(req.user._id)) return res.status(403).json({ success: false, message: "Only the sender can edit this message." });
+  const text = String(req.body.text || "").trim();
+  if (!text || text.length > 5000) return res.status(400).json({ success: false, message: "Message text must be between 1 and 5000 characters." });
+  message.text = text;
+  message.editedAt = new Date();
+  await message.save();
+  await Conversation.findByIdAndUpdate(conversation._id, { lastMessageText: text.slice(0, 240) });
+  const populated = await Message.findById(message._id).populate("sender", "name email role avatar").populate("conversation", "title type participants");
+  emitMessageEvent(req, conversation, populated);
+  res.json({ success: true, data: serializeMessage(populated.toObject()) });
+});
+
+const deleteMessage = asyncHandler(async (req, res) => {
+  const conversation = await findConversationForUser(req.params.conversationId, req.user._id);
+  if (!conversation) return res.status(404).json({ success: false, message: "Conversation not found." });
+  const message = await Message.findOne({ _id: req.params.messageId, conversation: conversation._id });
+  if (!message) return res.status(404).json({ success: false, message: "Message not found." });
+  if (String(message.sender) !== String(req.user._id)) return res.status(403).json({ success: false, message: "Only the sender can delete this message." });
+  message.text = "This message was deleted.";
+  message.attachments = [];
+  message.deletedAt = new Date();
+  await message.save();
+  const populated = await Message.findById(message._id).populate("sender", "name email role avatar").populate("conversation", "title type participants");
+  emitMessageEvent(req, conversation, populated);
+  res.json({ success: true, data: serializeMessage(populated.toObject()) });
+});
+
+const toggleMessageReaction = asyncHandler(async (req, res) => {
+  const conversation = await findConversationForUser(req.params.conversationId, req.user._id);
+  if (!conversation) return res.status(404).json({ success: false, message: "Conversation not found." });
+  const message = await Message.findOne({ _id: req.params.messageId, conversation: conversation._id });
+  if (!message) return res.status(404).json({ success: false, message: "Message not found." });
+  const emoji = String(req.body.emoji || "").trim();
+  if (!emoji || [...emoji].length > 8) return res.status(400).json({ success: false, message: "A valid reaction is required." });
+  const existing = message.reactions.find((reaction) => String(reaction.user) === String(req.user._id));
+  if (existing?.emoji === emoji) message.reactions = message.reactions.filter((reaction) => String(reaction.user) !== String(req.user._id));
+  else if (existing) existing.emoji = emoji;
+  else message.reactions.push({ user: req.user._id, emoji });
+  await message.save();
+  const populated = await Message.findById(message._id).populate("sender", "name email role avatar").populate("conversation", "title type participants");
+  emitMessageEvent(req, conversation, populated);
+  res.json({ success: true, data: serializeMessage(populated.toObject()) });
+});
+
 const createMessage = asyncHandler(async (req, res) => {
   const conversation = await findConversationForUser(req.params.id, req.user._id);
   if (!conversation) return res.status(404).json({ success: false, message: "Conversation not found." });
 
   const text = String(req.body.text || "").trim();
-  if (!text) return res.status(400).json({ success: false, message: "Message text is required." });
+  if (!text && !req.file) return res.status(400).json({ success: false, message: "Message text or an attachment is required." });
   if (text.length > 5000) return res.status(400).json({ success: false, message: "Message is too long." });
 
   const message = await Message.create({
+    tenantId: String(req.tenantId),
     conversation: conversation._id,
     sender: req.user._id,
     text,
+    attachments: req.file ? [{ filename: req.file.filename, originalName: req.file.originalname, mimeType: req.file.mimetype, size: req.file.size, storagePath: path.resolve(req.file.path) }] : [],
     readBy: [req.user._id],
   });
 
@@ -213,8 +287,9 @@ const createMessage = asyncHandler(async (req, res) => {
   let botMessage = null;
   if (shouldAnswer) {
     if (!bot) bot = await ensureHrBotUser();
-    const answer = await getHrBotResponse(text, req.user._id);
+    const answer = await getHrBotResponse(text, req);
     botMessage = await Message.create({
+      tenantId: String(req.tenantId),
       conversation: conversation._id,
       sender: bot._id,
       text: answer,
@@ -243,7 +318,18 @@ const createMessage = asyncHandler(async (req, res) => {
     }
   }
 
-  res.status(201).json({ success: true, data: data[0], botResponse: botMessage ? data[data.length - 1] : null });
+  const serialized = data.map(serializeMessage);
+  res.status(201).json({ success: true, data: serialized[0], botResponse: botMessage ? serialized[serialized.length - 1] : null });
+});
+
+const downloadMessageAttachment = asyncHandler(async (req, res) => {
+  if (![req.params.conversationId, req.params.messageId, req.params.attachmentId].every(isValidId)) return res.status(400).json({ success: false, message: "Invalid attachment reference." });
+  const conversation = await findConversationForUser(req.params.conversationId, req.user._id);
+  if (!conversation) return res.status(404).json({ success: false, message: "Conversation not found." });
+  const message = await Message.findOne({ _id: req.params.messageId, conversation: conversation._id });
+  const attachment = message?.attachments?.id(req.params.attachmentId);
+  if (!attachment || !path.resolve(attachment.storagePath).startsWith(path.resolve(__dirname, "..", "uploads", "chat")) || !fs.existsSync(attachment.storagePath)) return res.status(404).json({ success: false, message: "Attachment not found." });
+  return res.download(attachment.storagePath, attachment.originalName);
 });
 
 const listMeetings = asyncHandler(async (req, res) => {
@@ -315,10 +401,12 @@ const createMeeting = asyncHandler(async (req, res) => {
       conversationId: req.body.conversationId || null,
     });
     roomId = String(room.roomId);
-    meetingLink = `${String(process.env.CLIENT_URL || "http://localhost:5173").replace(/\/$/, "")}/dashboard/communication?meetingRoom=${encodeURIComponent(roomId)}`;
+    const appOrigin = String(process.env.CLIENT_URL || "").split(",").map((origin) => origin.trim()).find(Boolean)?.replace(/\/$/, "") || "";
+    meetingLink = `${appOrigin}/dashboard/communication?meetingRoom=${encodeURIComponent(roomId)}`;
   }
 
   const meeting = await Meeting.create({
+    tenantId: String(req.tenantId),
     title,
     description: String(req.body.description || "").trim(),
     startAt,
@@ -403,7 +491,11 @@ module.exports = {
   createConversation,
   listMessages,
   markConversationRead,
+  updateMessage,
+  deleteMessage,
+  toggleMessageReaction,
   createMessage,
+  downloadMessageAttachment,
   listMeetings,
   createMeeting,
   cancelMeeting,

@@ -7,7 +7,7 @@ const logger = require("./utils/logger");
 const normalizeUserId = (value) => String(value || "");
 
 const setupSocketServer = (io) => {
-  io.use((socket, next) => {
+  io.use(async (socket, next) => {
     try {
       const token = socket.handshake.auth?.token;
       if (!token || !process.env.JWT_SECRET) {
@@ -15,7 +15,12 @@ const setupSocketServer = (io) => {
       }
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
       if (!decoded?.id) return next(new Error("Invalid socket token"));
-      socket.userId = String(decoded.id);
+      const user = await User.findById(decoded.id).select("_id isActive organization membershipStatus").lean();
+      if (!user || user.isActive === false || !user.organization || user.membershipStatus === "suspended") {
+        return next(new Error("Socket account is unavailable"));
+      }
+      socket.userId = String(user._id);
+      socket.tenantId = String(user.organization);
       next();
     } catch (error) {
       next(new Error("Socket authentication failed"));
@@ -38,6 +43,8 @@ const setupSocketServer = (io) => {
         const conversation = await Conversation.findOne({
           _id: conversationId,
           participants: socket.userId,
+          tenantId: socket.tenantId,
+          tenantId: socket.tenantId,
         }).select("_id");
         if (conversation) socket.join(`conversation_${conversation._id}`);
       } catch (error) {

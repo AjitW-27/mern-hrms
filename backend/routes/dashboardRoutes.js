@@ -6,7 +6,8 @@ const { protect, permit } = require("../middleware/authMiddleware");
 
 // ✅ Destructured controller
 const { getDashboardSummary } = require("../controllers/dashController");
+const { requireTenant } = require("../middleware/tenantContext");
 
-router.get("/summary", protect, permit("dashboard", "read"), getDashboardSummary);
+router.get("/summary", protect, requireTenant, permit("dashboard", "read"), getDashboardSummary);
 
 module.exports = router;

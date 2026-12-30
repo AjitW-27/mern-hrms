@@ -178,18 +178,17 @@ app.set("trust proxy", 1);
 const server = http.createServer(app);
 
 // ─── CORS Origins ──────────────────────────────────────────────────────────────
-// Supports both localhost development and LAN access.
-// CLIENT_URL can contain one or more comma-separated origins.
+// CORS is controlled by CLIENT_URL; local origins are allowed only in development.
 const envOrigins = (process.env.CLIENT_URL || "")
     .split(",")
     .map((origin) => origin.trim().replace(/\/$/, ""))
     .filter(Boolean);
 
 const allowedOrigins = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
-    "http://10.28.64.135:5173",
     ...envOrigins,
+    ...(process.env.NODE_ENV !== "production"
+        ? ["http://localhost:5173", "http://127.0.0.1:5173"]
+        : []),
 ].filter((origin, index, origins) => origins.indexOf(origin) === index);
 
 const corsOptions = {
@@ -332,8 +331,21 @@ if (process.env.NODE_ENV !== "test") {
 // ─── DB + Server Start ────────────────────────────────────────────────────────
 const PORT = process.env.PORT || 5000;
 const HOST = process.env.HOST || "0.0.0.0";
-const MONGO_URI =
-    process.env.MONGO_URI || "mongodb://127.0.0.1:27017/hrms_db";
+const MONGO_URI = process.env.MONGO_URI;
+
+if (process.env.NODE_ENV === "production") {
+    const requiredProductionVars = ["MONGO_URI", "JWT_SECRET", "JWT_REFRESH_SECRET", "CLIENT_URL"];
+    const missing = requiredProductionVars.filter((name) => !String(process.env[name] || "").trim());
+    if (missing.length) {
+        logger.error(`Missing required production environment variables: ${missing.join(", ")}`);
+        process.exit(1);
+    }
+}
+
+if (!MONGO_URI) {
+    logger.error("MONGO_URI is required");
+    process.exit(1);
+}
 
 mongoose
     .connect(MONGO_URI)
@@ -342,10 +354,6 @@ mongoose
 
         server.listen(PORT, HOST, () => {
             logger.info(`Server running on http://${HOST}:${PORT} 🚀`);
-
-            if (HOST === "0.0.0.0") {
-                logger.info(`LAN API: http://10.28.64.135:${PORT}/api`);
-            }
 
             if (process.env.NODE_ENV !== "test") {
                 startBiometricListener(io);

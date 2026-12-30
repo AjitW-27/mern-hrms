@@ -16,7 +16,7 @@ const addDepartment = async (req, res) => {
         const dept = await Department.create(req.body);
         res.status(201).json({ success: true, message: "Department created", data: dept });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Request could not be completed." });
     }
 };
 
@@ -29,7 +29,7 @@ const getDepartments = async (req, res) => {
         }));
         res.json({ success: true, data: enriched });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Request could not be completed." });
     }
 };
 
@@ -39,7 +39,7 @@ const updateDepartment = async (req, res) => {
         if (!dept) return res.status(404).json({ success: false, message: "Department not found" });
         res.json({ success: true, message: "Department updated", data: dept });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Request could not be completed." });
     }
 };
 
@@ -50,7 +50,7 @@ const deleteDepartment = async (req, res) => {
         await Department.findByIdAndDelete(req.params.id);
         res.json({ success: true, message: "Department deleted" });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Request could not be completed." });
     }
 };
 
@@ -64,7 +64,7 @@ const addProject = async (req, res) => {
         const project = await Project.create({ ...req.body, progress: req.body.progress ?? progressMap[req.body.status] ?? 0 });
         res.status(201).json({ success: true, message: "Project created", data: project });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Request could not be completed." });
     }
 };
 
@@ -81,7 +81,7 @@ const getProjects = async (req, res) => {
         ]);
         res.json({ success: true, total, data: projects });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Request could not be completed." });
     }
 };
 
@@ -91,7 +91,7 @@ const updateProject = async (req, res) => {
         if (!project) return res.status(404).json({ success: false, message: "Project not found" });
         res.json({ success: true, message: "Project updated", data: project });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Request could not be completed." });
     }
 };
 
@@ -100,7 +100,7 @@ const deleteProject = async (req, res) => {
         await Project.findByIdAndDelete(req.params.id);
         res.json({ success: true, message: "Project deleted" });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Request could not be completed." });
     }
 };
 
@@ -112,7 +112,7 @@ const addProjectTask = async (req, res) => {
         await project.save();
         res.json({ success: true, message: "Task added", data: project });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Request could not be completed." });
     }
 };
 
@@ -165,7 +165,7 @@ const getDashboardSummary = async (req, res) => {
             payroll: { monthlyBreakdown: monthlyPayroll }
         });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Request could not be completed." });
     }
 };
 
@@ -180,7 +180,7 @@ const createAnnouncement = async (req, res) => {
         req.app.get("io").emit("new_announcement", ann);
         res.status(201).json({ success: true, data: ann });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Request could not be completed." });
     }
 };
 
@@ -197,7 +197,7 @@ const getAnnouncements = async (req, res) => {
         const announcements = await Announcement.find(filter).populate("postedBy", "name").sort({ createdAt: -1 }).limit(20);
         res.json({ success: true, data: announcements });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Request could not be completed." });
     }
 };
 
@@ -210,7 +210,7 @@ const createPerformanceReview = async (req, res) => {
         const review = await Performance.create({ ...req.body, reviewer: req.user._id });
         res.status(201).json({ success: true, message: "Review created", data: review });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Request could not be completed." });
     }
 };
 
@@ -228,7 +228,7 @@ const getPerformanceReviews = async (req, res) => {
             .sort({ createdAt: -1 });
         res.json({ success: true, data: reviews });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Request could not be completed." });
     }
 };
 
@@ -243,7 +243,7 @@ const acknowledgeReview = async (req, res) => {
         if (!review) return res.status(404).json({ success: false, message: "Review not found" });
         res.json({ success: true, message: "Review acknowledged", data: review });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Request could not be completed." });
     }
 };
 
@@ -266,7 +266,7 @@ const uploadDocument = async (req, res) => {
         });
         res.status(201).json({ success: true, message: "Document uploaded", data: doc });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Request could not be completed." });
     }
 };
 
@@ -286,7 +286,7 @@ const getDocuments = async (req, res) => {
         const docs = await Document.find(filter).populate("employee", "fullName employeeId").populate("uploadedBy", "name").sort({ createdAt: -1 });
         res.json({ success: true, data: docs });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Request could not be completed." });
     }
 };
 
@@ -299,7 +299,7 @@ const addHoliday = async (req, res) => {
         const holiday = await Holiday.create(req.body);
         res.status(201).json({ success: true, data: holiday });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Request could not be completed." });
     }
 };
 
@@ -309,7 +309,7 @@ const getHolidays = async (req, res) => {
         const holidays = await Holiday.find({ year: Number(year), isActive: true }).sort({ date: 1 });
         res.json({ success: true, data: holidays });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Request could not be completed." });
     }
 };
 
@@ -318,7 +318,7 @@ const deleteHoliday = async (req, res) => {
         await Holiday.findByIdAndDelete(req.params.id);
         res.json({ success: true, message: "Holiday deleted" });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Request could not be completed." });
     }
 };
 
@@ -332,7 +332,7 @@ const getNotifications = async (req, res) => {
         const unreadCount = await Notification.countDocuments({ recipient: req.user._id, isRead: false });
         res.json({ success: true, unreadCount, data: notifications });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Request could not be completed." });
     }
 };
 
@@ -350,7 +350,7 @@ const markAllRead = async (req, res) => {
         await Notification.updateMany({ recipient: req.user._id, isRead: false }, { isRead: true, readAt: new Date() });
         res.json({ success: true, message: "All notifications marked as read" });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Request could not be completed." });
     }
 };
 
@@ -361,7 +361,7 @@ const getSettings = async (req, res) => {
         if (!settings) settings = await Settings.create({});
         res.json({ success: true, data: settings });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Request could not be completed." });
     }
 };
 
@@ -370,7 +370,7 @@ const updateSettings = async (req, res) => {
         const settings = await Settings.findOneAndUpdate({}, req.body, { new: true, upsert: true });
         res.json({ success: true, message: "Settings updated", data: settings });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Request could not be completed." });
     }
 };
 
@@ -403,7 +403,7 @@ const getAttendanceReport = async (req, res) => {
 
         res.json({ success: true, period: `${month}/${year}`, data: report });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Request could not be completed." });
     }
 };
 
@@ -425,7 +425,7 @@ const getPayrollReport = async (req, res) => {
         ]);
         res.json({ success: true, year, data });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Request could not be completed." });
     }
 };
 
@@ -450,7 +450,7 @@ const getLeaveReport = async (req, res) => {
 
         res.json({ success: true, year, data });
     } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        res.status(500).json({ success: false, message: "Request could not be completed." });
     }
 };
 

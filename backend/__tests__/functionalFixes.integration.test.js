@@ -99,6 +99,7 @@ test.each([
  ["projects", {name:"QA Project",status:"Not Started",deadline:"2030-12-01"}, {name:"Updated QA Project",status:"In Progress"}],
  ["training", {title:"QA Training",mode:"Online",status:"Planned"}, {title:"Updated QA Training"}],
  ["enterprise/shifts", {name:"QA Shift",startTime:"09:00",endTime:"18:00"}, {name:"Updated QA Shift"}],
+ ["enterprise/branches", {name:"QA Branch",code:"QA-BRANCH",city:"Pune"}, {name:"Updated QA Branch",city:"Mumbai"}],
  ["enterprise/leave-policies", {name:"QA Leave Policy",leaveType:"Casual"}, {name:"Updated QA Leave Policy"}]
 ])("save/list/edit/delete work: %s", async (endpoint,payload,patch) => {
  const added=await request(app).post("/api/"+endpoint).set(auth()).send(payload);expect(added.status).toBe(201);const id=added.body.data._id;

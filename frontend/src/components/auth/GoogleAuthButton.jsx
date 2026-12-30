@@ -4,7 +4,7 @@ import { colors as themeColors } from "../../theme/designTokens";
 import React, { useState } from "react";
 import { GoogleOAuthProvider, useGoogleLogin } from "@react-oauth/google";
 import { Loader2 } from "lucide-react";
-import execReq from "../../lib/execReq";
+import execReq, { persistAuthTokens } from "../../lib/execReq";
 import useAuthStore from "../../strore/authStore";
 import { useNavigate } from "react-router-dom";
 
@@ -48,8 +48,7 @@ const InnerGoogleButton = ({ onSuccess, onError, text = "Continue with Google" }
       const user = payload.user;
 
       if (accessToken && user) {
-        localStorage.setItem("token", accessToken);
-        localStorage.setItem("hrms_token", accessToken);
+        persistAuthTokens(accessToken, payload.refreshToken, true);
         localStorage.setItem("hrms_user", JSON.stringify(user));
         setAuth({ user, accessToken });
         navigate("/dashboard");

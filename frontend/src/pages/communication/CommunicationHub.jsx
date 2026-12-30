@@ -10,6 +10,7 @@ import React, {
 import { Alert, Autocomplete, Box, CircularProgress, DialogActions, DialogContent, DialogTitle, Divider, Grid, Stack, Tooltip, Typography } from "@mui/material";
 import {
   AddRounded,
+  AttachFileRounded,
   CallRounded,
   CalendarMonthRounded,
   CancelRounded,
@@ -20,6 +21,7 @@ import {
   MarkEmailUnreadRounded,
   MicRounded,
   MoreHorizRounded,
+  ReplyRounded,
   SendRounded,
   SmartToyRounded,
   FormatBoldRounded,
@@ -27,13 +29,18 @@ import {
   CodeRounded,
   FormatListBulletedRounded,
   LinkRounded,
+  InsertEmoticonRounded,
   VideoCallRounded,
+  SearchRounded,
+  PushPinRounded,
+  InfoOutlined,
+  InsertDriveFileRounded,
 } from "@mui/icons-material";
 import { io } from "socket.io-client";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import execReq, { SOCKET_BASE_URL } from "../../lib/execReq";
+import execReq, { requirePathParam, SOCKET_BASE_URL } from "../../lib/execReq";
 import useAuthStore from "../../strore/authStore";
 import MeetingRoomModal from "./MeetingRoomModal";
 import PageHeader from "../../components/common/PageHeader";
@@ -49,6 +56,22 @@ const formatTime = (value) => {
   return Number.isNaN(date.getTime())
     ? ""
     : date.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
+};
+
+const initialsFor = (value) => String(value || "User").trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "U";
+const previewText = (value) => String(value || "").replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[`*_~>#-]/g, "").replace(/\s+/g, " ").trim();
+const dateKey = (value) => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "unknown" : date.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+};
+
+const emojiGroups = {
+  Recent: ["😀", "😂", "😍", "👍", "❤️", "👏", "🎉", "🙏", "🔥", "✅"],
+  Smileys: ["😀", "😃", "😄", "😁", "😆", "😅", "😂", "🤣", "😊", "😇", "🙂", "🙃", "😉", "😌", "😍", "🥰", "😘", "😎", "🤔", "🤗", "😭", "😡", "😴"],
+  People: ["👋", "🤝", "👍", "👎", "👏", "🙌", "🙏", "💪", "👀", "👩", "👨", "🧑", "👩‍💻", "👨‍💻", "👩‍🏫", "👨‍🏫"],
+  Nature: ["🐶", "🐱", "🦊", "🐻", "🐼", "🐸", "🐵", "🦁", "🐯", "🐨", "🌸", "🌞", "⭐", "🌈", "🔥", "❄️", "🌿"],
+  Food: ["🍎", "🍕", "🍔", "🍟", "🌮", "🍜", "🍰", "🍩", "🍪", "☕", "🍵", "🥤", "🍻", "🍷"],
+  Activities: ["⚽", "🏀", "🏆", "🎯", "🎮", "🎵", "🎉", "🎂", "🎁", "🚀", "💡", "✅", "❌", "💯"],
 };
 
 const SOCKET_URL = SOCKET_BASE_URL;
@@ -77,6 +100,7 @@ const CommunicationHub = () => {
     localStorage.getItem("hrms_token") ||
     sessionStorage.getItem("token");
   const userId = getId(user);
+  const tenantId = getId(user?.organization || user?.tenantId);
   const role = String(user?.role || "employee").toLowerCase();
   const canSeeAllLeaves = [
     "admin",
@@ -98,10 +122,23 @@ const CommunicationHub = () => {
   const [meetingRoom, setMeetingRoom] = useState(null);
   const [reactionMessageId, setReactionMessageId] = useState("");
   const [messageReactions, setMessageReactions] = useState({});
+  const [emojiOpen, setEmojiOpen] = useState(false);
+  const [emojiQuery, setEmojiQuery] = useState("");
+  const [emojiCategory, setEmojiCategory] = useState("Recent");
+  const [recentEmojis, setRecentEmojis] = useState(emojiGroups.Recent);
+  const [replyingTo, setReplyingTo] = useState(null);
+  const [editingMessageId, setEditingMessageId] = useState("");
+  const [formattingOpen, setFormattingOpen] = useState(false);
+  const [chatSubTab, setChatSubTab] = useState("Chat");
+  const [pinnedConversationIds, setPinnedConversationIds] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("hrms.communication.pinned") || "[]"); } catch { return []; }
+  });
   const [chatSearch, setChatSearch] = useState("");
   const [chatFilter, setChatFilter] = useState("all");
   const [draft, setDraft] = useState("");
   const [typing, setTyping] = useState(false);
+  const [chatAttachment, setChatAttachment] = useState(null);
+  const chatFileInputRef = useRef(null);
   const [loading, setLoading] = useState(true);
   const [messagesLoading, setMessagesLoading] = useState(false);
   const [savingMeeting, setSavingMeeting] = useState(false);
@@ -132,6 +169,7 @@ const CommunicationHub = () => {
   const typingTimerRef = useRef(null);
   const contactsRef = useRef([]);
   const draftInputRef = useRef(null);
+  const messagesEndRef = useRef(null);
   const incomingCallRef = useRef(null);
 
   useEffect(() => {
@@ -159,6 +197,7 @@ const CommunicationHub = () => {
       window.removeEventListener("keydown", unlockAudio);
     };
   }, []);
+
 
   useEffect(() => {
     contactsRef.current = contacts;
@@ -238,10 +277,11 @@ const CommunicationHub = () => {
     setMessagesLoading(true);
     try {
       const response = await execReq(
-        `/communication/conversations/${conversationId}/messages`,
+        `/communication/conversations/${requirePathParam("conversationId", conversationId, "/communication/conversations/:conversationId/messages")}/messages`,
       );
       const data = response?.data?.data || [];
       setMessages(data);
+      setMessageReactions(Object.fromEntries(data.map((item) => [getId(item), Object.fromEntries((item.reactions || []).map((reaction) => [reaction.emoji, (item.reactions || []).filter((entry) => entry.emoji === reaction.emoji).length]))])));
       window.dispatchEvent(new Event("hrms:communication-refresh"));
       socketRef.current?.emit("communication:join", conversationId);
     } catch (error) {
@@ -255,8 +295,18 @@ const CommunicationHub = () => {
   }, []);
 
   useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [messages, selectedConversationId, messagesLoading]);
+
+  useEffect(() => {
+    if (!user) return;
+    if (!tenantId) {
+      setLoading(false);
+      setMessage("Your account has no tenant assigned. Contact an administrator.");
+      return;
+    }
     loadBaseData();
-  }, [loadBaseData]);
+  }, [loadBaseData, tenantId, user]);
 
   useEffect(() => {
     if (selectedConversationId) {
@@ -330,6 +380,15 @@ const CommunicationHub = () => {
           .then(() => window.dispatchEvent(new Event("hrms:communication-refresh")))
           .catch(() => {});
       }
+    });
+
+    socket.on("communication:message-updated", (incoming) => {
+      const conversationId = getId(incoming?.conversation);
+      if (!conversationId) return;
+      setMessages((current) => current.map((item) => getId(item) === getId(incoming) ? incoming : item));
+      const grouped = Object.fromEntries((incoming.reactions || []).map((reaction) => [reaction.emoji, (incoming.reactions || []).filter((entry) => entry.emoji === reaction.emoji).length]));
+      setMessageReactions((current) => ({ ...current, [getId(incoming)]: grouped }));
+      updateConversation(conversationId, (conversation) => ({ ...conversation, lastMessageText: incoming.text, lastMessageAt: incoming.updatedAt || incoming.createdAt }));
     });
 
     socket.on("communication:typing", (payload) => {
@@ -595,7 +654,20 @@ const CommunicationHub = () => {
 
   const sendChat = async () => {
     const text = draft.trim();
-    if (!text) return;
+    if (!text && !chatAttachment) return;
+
+    if (editingMessageId && selectedConversationId) {
+      try {
+        const response = await execReq.patch(`/communication/conversations/${selectedConversationId}/messages/${editingMessageId}`, { text });
+        const updated = response?.data?.data;
+        if (updated) setMessages((current) => current.map((item) => getId(item) === editingMessageId ? updated : item));
+        setDraft("");
+        setEditingMessageId("");
+      } catch (error) {
+        setMessage(error?.response?.data?.message || "Message could not be edited.");
+      }
+      return;
+    }
 
     // @HR Bot works even before a conversation has been selected.
     if (!selectedConversationId && /^@HR\s*Bot\b/i.test(text)) {
@@ -633,10 +705,11 @@ const CommunicationHub = () => {
 
     if (!selectedConversationId) return;
     try {
-      const response = await execReq.post(
-        `/communication/conversations/${selectedConversationId}/messages`,
-        { text },
-      );
+      const payload = new FormData();
+      payload.append("text", text);
+      if (replyingTo?._id) payload.append("replyTo", replyingTo._id);
+      if (chatAttachment) payload.append("attachment", chatAttachment);
+      const response = await execReq.post(`/communication/conversations/${selectedConversationId}/messages`, payload);
       const sent = response?.data?.data;
       if (sent) {
         setMessages((current) =>
@@ -666,6 +739,8 @@ const CommunicationHub = () => {
         }));
       }
       setDraft("");
+      setChatAttachment(null);
+      setReplyingTo(null);
       socketRef.current?.emit("communication:typing", {
         conversationId: selectedConversationId,
         isTyping: false,
@@ -694,6 +769,20 @@ const CommunicationHub = () => {
     }, 900);
   };
 
+  const handleDraftPaste = (event) => {
+    const file = Array.from(event.clipboardData?.files || [])[0];
+    if (file) {
+      event.preventDefault();
+      setChatAttachment(file);
+    }
+  };
+
+  const insertEmoji = (emoji) => {
+    setDraft((current) => `${current}${current && !current.endsWith(" ") ? " " : ""}${emoji}`);
+    setRecentEmojis((current) => [emoji, ...current.filter((item) => item !== emoji)].slice(0, 24));
+    draftInputRef.current?.focus();
+  };
+
   const insertMarkdown = (before, after = before, placeholder = "text") => {
     const input = draftInputRef.current;
     if (!input) {
@@ -716,18 +805,26 @@ const CommunicationHub = () => {
     });
   };
 
-  const toggleReaction = (messageId, emoji) => {
-    setMessageReactions((current) => {
-      const existing = current[messageId] || {};
-      return {
-        ...current,
-        [messageId]: {
-          ...existing,
-          [emoji]: existing[emoji] ? existing[emoji] + 1 : 1,
-        },
-      };
-    });
+  const toggleReaction = async (messageId, emoji) => {
+    if (!selectedConversationId) return;
+    try {
+      const response = await execReq.post(`/communication/conversations/${selectedConversationId}/messages/${messageId}/reactions`, { emoji });
+      const updated = response?.data?.data;
+      if (updated) {
+        setMessages((current) => current.map((item) => getId(item) === messageId ? updated : item));
+        setMessageReactions((current) => ({ ...current, [messageId]: Object.fromEntries((updated.reactions || []).map((reaction) => [reaction.emoji, (updated.reactions || []).filter((entry) => entry.emoji === reaction.emoji).length])) }));
+      }
+    } catch (error) { setMessage(error?.response?.data?.message || "Reaction could not be saved."); }
     setReactionMessageId("");
+  };
+
+  const deleteMessage = async (messageId) => {
+    if (!selectedConversationId || !window.confirm("Delete this message?")) return;
+    try {
+      const response = await execReq.delete(`/communication/conversations/${selectedConversationId}/messages/${messageId}`);
+      const updated = response?.data?.data;
+      if (updated) setMessages((current) => current.map((item) => getId(item) === messageId ? updated : item));
+    } catch (error) { setMessage(error?.response?.data?.message || "Message could not be deleted."); }
   };
 
   const createMeeting = async () => {
@@ -1011,8 +1108,22 @@ const CommunicationHub = () => {
       return (
         matchesFilter && (!q || haystack.some((value) => value.includes(q)))
       );
+    }).sort((a, b) => {
+      const ap = pinnedConversationIds.includes(getId(a)) ? 1 : 0;
+      const bp = pinnedConversationIds.includes(getId(b)) ? 1 : 0;
+      return bp - ap;
     });
-  }, [conversations, chatFilter, chatSearch, otherParticipant]);
+  }, [conversations, chatFilter, chatSearch, otherParticipant, pinnedConversationIds]);
+
+  const togglePinnedConversation = (conversationId) => {
+    setPinnedConversationIds((current) => {
+      const next = current.includes(String(conversationId))
+        ? current.filter((id) => id !== String(conversationId))
+        : [...current, String(conversationId)];
+      localStorage.setItem("hrms.communication.pinned", JSON.stringify(next));
+      return next;
+    });
+  };
 
   const selectedChatName =
     selectedContact?.name ||
@@ -1021,14 +1132,20 @@ const CommunicationHub = () => {
 
   return (
     <Box sx={{ minHeight: "100%" }}>
-      <PageHeader title="Communication" />
-      <Stack
-        direction={{ xs: "column", md: "row" }}
-        justifyContent="flex-end"
-        alignItems={{ md: "center" }}
-        gap={1.5}
-        sx={{ mb: 2 }}
-      >
+      <Stack direction={{ xs: "column", md: "row" }} sx={{ display: "none", mb: 2, gap: 1.5 }}>
+        <Paper sx={{ display: "none", width: "100%", flexShrink: 0, p: 0.75, border: `1px solid ${themeColors.border}`, bgcolor: themeColors.primarySoft, boxShadow: "none" }}>
+          <Stack direction={{ xs: "row", md: "column" }} spacing={0.5} alignItems="center" justifyContent="space-around">
+            {[[0, <EmailRounded />, "Mail"], [1, <ChatBubbleOutlineRounded />, "Chat"], [2, <CalendarMonthRounded />, "Meetings"], [3, <CallRounded />, "Calls"]].map(([value, icon, label]) => (
+              <Button key={label} onClick={() => setTab(value)} sx={{ minWidth: 0, width: { xs: 72, md: "100%" }, p: 0.6, color: tab === value ? themeColors.secondaryDark : themeColors.textMuted, flexDirection: { xs: "row", md: "column" }, gap: 0.2, textTransform: "none", fontSize: 9, borderRadius: "6px", bgcolor: tab === value ? themeColors.cardBg : "transparent" }}>
+                {icon}<span>{label}</span>
+              </Button>
+            ))}
+            <Button onClick={() => hrBot && startConversation(hrBot)} sx={{ minWidth: 0, width: { xs: 72, md: "100%" }, p: 0.6, color: themeColors.secondaryDark, flexDirection: { xs: "row", md: "column" }, gap: 0.2, textTransform: "none", fontSize: 9 }}><SmartToyRounded fontSize="small" /><span>HR Bot</span></Button>
+          </Stack>
+        </Paper>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+        <Stack direction={{ xs: "column", md: "row" }} justifyContent="space-between" alignItems={{ md: "center" }} gap={1.5} sx={{ mb: 1 }}>
+          <TextField size="small" placeholder="Search conversations, messages, or colleagues" sx={{ maxWidth: 520, flex: 1 }} InputProps={{ startAdornment: <SearchRounded sx={{ mr: 1, color: themeColors.textMuted }} /> }} />
         <Stack
           direction="row"
           spacing={1}
@@ -1065,6 +1182,8 @@ const CommunicationHub = () => {
             Compose mail
           </Button>
         </Stack>
+        </Stack>
+        </Box>
       </Stack>
 
       {message ? (
@@ -1085,49 +1204,17 @@ const CommunicationHub = () => {
           boxShadow:
             "0 1px 2px " + themeColors.overlay1 + ", 0 1px 3px " + themeColors.overlay2,
           background: themeColors.cardBg,
+          position: "relative",
+          display: "flex",
+          flexDirection: "row",
+          minWidth: 0,
+          width: "100%",
         }}
       >
-        <Tabs
-          value={tab}
-          onChange={(_, value) => setTab(value)}
-          variant="scrollable"
-          scrollButtons={false}
-          sx={{
-            px: 1,
-            borderBottom: "1px solid",
-            borderColor: "divider",
-            bgcolor: themeColors.hover,
-            "& .MuiTab-root": {
-              minHeight: 50,
-              textTransform: "none",
-              fontWeight: 600,
-            },
-          }}
-        >
-          <Tab
-            icon={<EmailRounded fontSize="small" />}
-            iconPosition="start"
-            label="Mail"
-          />
-          <Tab
-            icon={<ChatBubbleOutlineRounded fontSize="small" />}
-            iconPosition="start"
-            label="Chat"
-          />
-          <Tab
-            icon={<CalendarMonthRounded fontSize="small" />}
-            iconPosition="start"
-            label="Meetings"
-          />
-          <Tab
-            icon={<CallRounded fontSize="small" />}
-            iconPosition="start"
-            label="Calls"
-          />
-        </Tabs>
-
+        <WorkspaceRail tab={tab} setTab={setTab} onHrBot={() => hrBot && startConversation(hrBot)} />
+        <DraggableAiButton onClick={() => hrBot && startConversation(hrBot)} />
         {tab === 1 && (
-          <Grid container sx={{ minHeight: { xs: "auto", md: 590 } }}>
+          <Grid container sx={{ flex: 1, minWidth: 0, width: "auto", height: { xs: "auto", md: "calc(100vh - 170px)" }, minHeight: { xs: 620, md: 560 }, overflow: "hidden" }}>
             <Grid
               item
               xs={12}
@@ -1136,6 +1223,8 @@ const CommunicationHub = () => {
                 borderRight: { md: "1px solid" },
                 borderColor: "divider",
                 bgcolor: themeColors.hover,
+                minHeight: 0,
+                overflowY: "auto",
               }}
             >
               <Box sx={{ p: 1.25, background: themeColors.cardBg }}>
@@ -1229,9 +1318,9 @@ const CommunicationHub = () => {
                     return (
                       <Box
                         key={getId(conversation)}
-                        onClick={() =>
-                          setSelectedConversationId(getId(conversation))
-                        }
+                        onClick={() => {
+                          setSelectedConversationId(getId(conversation));
+                        }}
                         sx={{
                           p: 1.5,
                           cursor: "pointer",
@@ -1249,19 +1338,10 @@ const CommunicationHub = () => {
                           spacing={1.2}
                           alignItems="center"
                         >
-                          <Avatar
-                            src={person?.avatar || undefined}
-                            sx={{
-                              width: 38,
-                              height: 38,
-                              bgcolor: "primary.main",
-                              fontSize: 13,
-                            }}
-                          >
-                            {String(person?.name || "U")
-                              .charAt(0)
-                              .toUpperCase()}
-                          </Avatar>
+                          <Box sx={{ position: "relative", flexShrink: 0 }}>
+                            <Avatar src={person?.avatar || undefined} sx={{ width: 38, height: 38, bgcolor: themeColors.primarySoft, color: themeColors.secondaryDark, fontSize: 13 }}>{initialsFor(person?.name || person?.email)}</Avatar>
+                            {person?.isOnline === true ? <Box sx={{ position: "absolute", right: -1, bottom: -1, width: 11, height: 11, borderRadius: "50%", bgcolor: themeColors.success, border: `2px solid ${themeColors.hover}` }} /> : null}
+                          </Box>
                           <Box minWidth={0} flex={1}>
                             <Stack
                               direction="row"
@@ -1313,6 +1393,7 @@ const CommunicationHub = () => {
                                       : conversation.unreadCount}
                                   </Box>
                                 ) : null}
+                                <IconButton size="small" aria-label="Pin conversation" onClick={(event) => { event.stopPropagation(); togglePinnedConversation(getId(conversation)); }} sx={{ p: 0.25, opacity: pinnedConversationIds.includes(getId(conversation)) ? 1 : 0, "&:hover": { opacity: 1 } }}><PushPinRounded sx={{ fontSize: 14, color: pinnedConversationIds.includes(getId(conversation)) ? themeColors.secondaryDark : themeColors.textMuted }} /></IconButton>
                               </Stack>
                             </Stack>
                             <Typography
@@ -1325,7 +1406,7 @@ const CommunicationHub = () => {
                               }}
                               noWrap
                             >
-                              {conversation.lastMessageText ||
+                              {previewText(conversation.lastMessageText) ||
                                 person?.department ||
                                 person?.role ||
                                 "No messages yet"}
@@ -1362,7 +1443,7 @@ const CommunicationHub = () => {
               item
               xs={12}
               md={8.8}
-              sx={{ display: "flex", flexDirection: "column", minWidth: 0 }}
+              sx={{ display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0, height: "100%" }}
             >
               <Stack
                 direction={{ xs: "column", sm: "row" }}
@@ -1387,13 +1468,12 @@ const CommunicationHub = () => {
                     sx={{
                       width: 34,
                       height: 34,
-                      bgcolor: "primary.main",
+                      bgcolor: themeColors.primarySoft,
+                      color: themeColors.secondaryDark,
                       fontSize: 12,
                     }}
                   >
-                    {String(selectedChatName || "U")
-                      .charAt(0)
-                      .toUpperCase()}
+                    {initialsFor(selectedChatName)}
                   </Avatar>
                   <Box minWidth={0}>
                     <Typography sx={{ fontSize: 14, fontWeight: 700 }} noWrap>
@@ -1406,8 +1486,14 @@ const CommunicationHub = () => {
                     </Typography>
                   </Box>
                 </Stack>
+                <Tabs value={chatSubTab} onChange={(_, value) => setChatSubTab(value)} sx={{ minHeight: 34, mr: "auto", ml: { sm: 2 }, "& .MuiTab-root": { minHeight: 34, minWidth: 52, px: 1, py: 0, textTransform: "none", fontSize: 12 } }}>
+                  <Tab value="Chat" label="Chat" />
+                  <Tab value="Files" label="Files" />
+                  <Tab value="Info" label="Info" icon={<InfoOutlined sx={{ fontSize: 15 }} />} iconPosition="start" />
+                </Tabs>
                 <Stack direction="row" spacing={0.5}>
                   <Tooltip title="Audio call">
+                    <span>
                     <IconButton
                       size="small"
                       onClick={() => startCall("audio")}
@@ -1415,8 +1501,10 @@ const CommunicationHub = () => {
                     >
                       <CallRounded fontSize="small" />
                     </IconButton>
+                    </span>
                   </Tooltip>
                   <Tooltip title="Video call">
+                    <span>
                     <IconButton
                       size="small"
                       onClick={() => startCall("video")}
@@ -1424,11 +1512,7 @@ const CommunicationHub = () => {
                     >
                       <VideoCallRounded fontSize="small" />
                     </IconButton>
-                  </Tooltip>
-                  <Tooltip title="More">
-                    <IconButton size="small">
-                      <MoreHorizRounded fontSize="small" />
-                    </IconButton>
+                    </span>
                   </Tooltip>
                 </Stack>
               </Stack>
@@ -1436,10 +1520,12 @@ const CommunicationHub = () => {
               <Box
                 sx={{
                   flex: 1,
+                  display: chatSubTab === "Chat" ? "flex" : "none",
+                  flexDirection: "column",
                   p: { xs: 1.5, md: 2.5 },
                   overflowY: "auto",
-                  minHeight: 440,
-                  maxHeight: 440,
+                  minHeight: 0,
+                  maxHeight: "none",
                   bgcolor: themeColors.hover,
                 }}
               >
@@ -1477,17 +1563,23 @@ const CommunicationHub = () => {
                   </Box>
                 ) : null}
                 {!messagesLoading &&
-                  messages.map((item) => {
+                  messages.map((item, index) => {
                     const mine = getId(item.sender) === userId;
                     const messageId = getId(item);
+                    const isHrBotMessage = Boolean(hrBot && getId(item.sender) === getId(hrBot)) || Boolean(item.sender?.isSystemBot);
                     const reactions = messageReactions[messageId] || {};
+                    const previous = messages[index - 1];
+                    const grouped = Boolean(previous && getId(previous.sender) === getId(item.sender) && dateKey(previous.createdAt) === dateKey(item.createdAt));
+                    const showDate = !previous || dateKey(previous.createdAt) !== dateKey(item.createdAt);
                     return (
+                      <React.Fragment key={messageId}>
+                        {showDate ? <Stack direction="row" alignItems="center" justifyContent="center" spacing={1.2} sx={{ width: "100%", my: 2 }}><Divider sx={{ flex: 1 }} /><Typography sx={{ fontSize: 10, color: "text.secondary", fontWeight: 700, whiteSpace: "nowrap" }}>{dateKey(item.createdAt)}</Typography><Divider sx={{ flex: 1 }} /></Stack> : null}
                       <Box
-                        key={messageId}
                         onMouseEnter={() => setReactionMessageId(messageId)}
                         onMouseLeave={() => setReactionMessageId("")}
                         sx={{
-                          mb: 1.7,
+                          width: "100%",
+                          mb: grouped ? 0.4 : 1.7,
                           display: "flex",
                           justifyContent: mine ? "flex-end" : "flex-start",
                           position: "relative",
@@ -1495,16 +1587,17 @@ const CommunicationHub = () => {
                       >
                         <Box
                           sx={{
-                            maxWidth: { xs: "88%", md: "72%" },
+                            width: "fit-content",
+                            maxWidth: { xs: "88%", md: "65%" },
                             position: "relative",
+                            ml: 0,
                           }}
                         >
                           {reactionMessageId === messageId ? (
                             <Paper
                               sx={{
                                 position: "absolute",
-                                right: mine ? 0 : "auto",
-                                left: mine ? "auto" : 0,
+                                right: 0,
                                 top: -36,
                                 zIndex: 3,
                                 display: "flex",
@@ -1516,7 +1609,7 @@ const CommunicationHub = () => {
                                 border: "1px solid " + themeColors.border,
                               }}
                             >
-                              {["👍", "❤️", "🚀", "💡"].map((emoji) => (
+                              {["👍", "❤️", "😂", "😮", "😢"].map((emoji) => (
                                 <IconButton
                                   key={emoji}
                                   size="small"
@@ -1528,6 +1621,10 @@ const CommunicationHub = () => {
                                   {emoji}
                                 </IconButton>
                               ))}
+                              <Tooltip title="Open reactions"><IconButton size="small" aria-label="Open reactions" onClick={() => { setEmojiCategory("Recent"); setEmojiOpen(true); }}><AddRounded fontSize="small" /></IconButton></Tooltip>
+                              <Tooltip title="Reply"><IconButton size="small" aria-label="Reply" onClick={() => { setReplyingTo(item); draftInputRef.current?.focus(); }}><ReplyRounded fontSize="small" /></IconButton></Tooltip>
+                              {mine ? <Tooltip title="Edit"><IconButton size="small" aria-label="Edit" onClick={() => { setEditingMessageId(messageId); setDraft(item.text || ""); draftInputRef.current?.focus(); }}><FormatBoldRounded fontSize="small" /></IconButton></Tooltip> : null}
+                              {mine ? <Tooltip title="Delete"><IconButton size="small" aria-label="Delete" onClick={() => deleteMessage(messageId)}><CancelRounded fontSize="small" /></IconButton></Tooltip> : null}
                             </Paper>
                           ) : null}
                           <Paper
@@ -1539,6 +1636,7 @@ const CommunicationHub = () => {
                               boxShadow: "none",
                             }}
                           >
+                            {item.replyTo ? <Box sx={{ mb: 0.7, pl: 0.8, borderLeft: `3px solid ${themeColors.secondaryDark}`, opacity: 0.8 }}><Typography sx={{ fontSize: 10, fontWeight: 700 }}>{item.replyTo.sender?.name || "Reply"}</Typography><Typography sx={{ fontSize: 11 }} noWrap>{previewText(item.replyTo.text)}</Typography></Box> : null}
                             <ReactMarkdown
                               remarkPlugins={[remarkGfm]}
                               components={{
@@ -1547,7 +1645,9 @@ const CommunicationHub = () => {
                                     sx={{
                                       fontSize: 13,
                                       lineHeight: 1.65,
-                                      wordBreak: "break-word",
+                                      wordBreak: "normal",
+                                      overflowWrap: "break-word",
+                                      whiteSpace: "pre-wrap",
                                       mb: 0.65,
                                       "&:last-child": { mb: 0 },
                                     }}
@@ -1580,15 +1680,16 @@ const CommunicationHub = () => {
                                 ),
                                 pre: ({ children }) => (
                                   <Box
-                                    component="pre"
+                                    component={isHrBotMessage ? "div" : "pre"}
                                     sx={{
-                                      p: 1,
-                                      borderRadius: "4px",
-                                      bgcolor: themeColors.navyDark,
-                                      color: themeColors.border,
-                                      overflowX: "auto",
+                                      p: isHrBotMessage ? 0 : 1,
+                                      borderRadius: isHrBotMessage ? 0 : "4px",
+                                      bgcolor: isHrBotMessage ? "transparent" : themeColors.navyDark,
+                                      color: isHrBotMessage ? "inherit" : themeColors.border,
+                                      overflowX: isHrBotMessage ? "visible" : "auto",
                                       fontSize: 12,
-                                      fontFamily: "monospace",
+                                      fontFamily: isHrBotMessage ? "inherit" : "monospace",
+                                      whiteSpace: isHrBotMessage ? "normal" : "pre-wrap",
                                       my: 0.75,
                                     }}
                                   >
@@ -1637,6 +1738,9 @@ const CommunicationHub = () => {
                             >
                               {String(item.text || "")}
                             </ReactMarkdown>
+                            {item.attachments?.length ? <Stack spacing={0.6} sx={{ mt: 0.75 }}>
+                              {item.attachments.map((attachment) => <Button key={attachment._id} component="a" href={attachment.downloadUrl} target="_blank" rel="noreferrer" size="small" startIcon={<InsertDriveFileRounded fontSize="small" />} sx={{ justifyContent: "flex-start", textTransform: "none", color: "text.primary", border: `1px solid ${themeColors.border}`, borderRadius: "6px", bgcolor: themeColors.hover, p: 0.7 }}><Box sx={{ textAlign: "left", minWidth: 0 }}><Typography sx={{ fontSize: 11, fontWeight: 700 }} noWrap>{attachment.originalName}</Typography><Typography sx={{ fontSize: 9, color: "text.secondary" }}>{attachment.size ? `${Math.ceil(attachment.size / 1024)} KB` : "Attachment"}</Typography></Box></Button>)}
+                            </Stack> : null}
                           </Paper>
                           {Object.keys(reactions).length ? (
                             <Stack
@@ -1669,13 +1773,22 @@ const CommunicationHub = () => {
                             }}
                           >
                             {mine ? "You" : item.sender?.name || "Colleague"} ·{" "}
-                            {formatTime(item.createdAt)}
+                            {formatTime(item.createdAt)} {item.editedAt ? "(edited)" : ""}
                           </Typography>
                         </Box>
                       </Box>
+                      </React.Fragment>
                     );
                   })}
+                <Box ref={messagesEndRef} sx={{ height: 1 }} />
               </Box>
+
+              {chatSubTab !== "Chat" ? <Box sx={{ flex: 1, minHeight: 440, p: { xs: 2, md: 3 }, bgcolor: themeColors.hover, overflowY: "auto" }}>
+                {chatSubTab === "Files" ? <>
+                  <Typography sx={{ fontSize: 15, fontWeight: 800, mb: 1.5 }}>Shared files</Typography>
+                  <Stack spacing={1}>{messages.flatMap((item) => item.attachments || []).map((file) => <Button key={file._id} component="a" href={file.downloadUrl} target="_blank" rel="noreferrer" startIcon={<InsertDriveFileRounded />} sx={{ justifyContent: "flex-start", textTransform: "none", p: 1.2, bgcolor: themeColors.cardBg, border: `1px solid ${themeColors.border}`, borderRadius: "8px" }}><Box sx={{ textAlign: "left" }}><Typography sx={{ fontSize: 12, fontWeight: 700 }}>{file.originalName}</Typography><Typography sx={{ fontSize: 10, color: "text.secondary" }}>{file.size ? `${Math.ceil(file.size / 1024)} KB` : "Attachment"}</Typography></Box></Button>)}</Stack>
+                </> : <><Typography sx={{ fontSize: 15, fontWeight: 800, mb: 1.5 }}>Conversation info</Typography><Typography sx={{ fontSize: 13 }}>{selectedContact?.email || "No email available"}</Typography><Typography sx={{ fontSize: 12, color: "text.secondary", mt: 0.5 }}>{selectedContact?.department || ""} {selectedContact?.role ? `· ${selectedContact.role}` : ""}</Typography></>}
+              </Box> : null}
 
               <Box
                 sx={{
@@ -1685,7 +1798,10 @@ const CommunicationHub = () => {
                   bgcolor: themeColors.cardBg,
                 }}
               >
-                <Stack direction="row" spacing={0.25} sx={{ mb: 0.6 }}>
+                <Tooltip title="Formatting">
+                  <IconButton size="small" aria-label="Toggle formatting" onClick={() => setFormattingOpen((current) => !current)} sx={{ mb: 0.4 }}><Typography sx={{ fontSize: 13, fontWeight: 800 }}>A✎</Typography></IconButton>
+                </Tooltip>
+                {formattingOpen ? <Stack direction="row" spacing={0.25} sx={{ mb: 0.6 }}>
                   <Tooltip title="Bold">
                     <IconButton
                       size="small"
@@ -1728,16 +1844,43 @@ const CommunicationHub = () => {
                       <LinkRounded fontSize="small" />
                     </IconButton>
                   </Tooltip>
-                </Stack>
+                  <Tooltip title="Emoji">
+                    <IconButton size="small" onClick={() => setDraft((current) => `${current}${current ? " " : ""}🙂`)} disabled={!selectedConversationId}>
+                      <InsertEmoticonRounded fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                  <Tooltip title="Emoji picker">
+                    <IconButton size="small" onClick={() => setEmojiOpen((current) => !current)} disabled={!selectedConversationId} aria-label="Open emoji picker" aria-expanded={emojiOpen}>
+                      <InsertEmoticonRounded fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                  <Tooltip title="Attach file (10 MB max)">
+                    <IconButton size="small" onClick={() => chatFileInputRef.current?.click()} disabled={!selectedConversationId}>
+                      <AttachFileRounded fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                  <input ref={chatFileInputRef} hidden type="file" accept="image/png,image/jpeg,image/gif,image/webp,application/pdf,text/plain" onChange={(event) => setChatAttachment(event.target.files?.[0] || null)} />
+                </Stack> : null}
+                {replyingTo ? <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ px: 1, py: 0.6, mb: 0.6, borderLeft: `3px solid ${themeColors.primary}`, bgcolor: themeColors.primarySoft }}><Typography sx={{ fontSize: 11 }} noWrap>Replying to <b>{replyingTo.sender?.name || "message"}</b>: {previewText(replyingTo.text)}</Typography><IconButton size="small" aria-label="Cancel reply" onClick={() => setReplyingTo(null)}><CloseRounded fontSize="small" /></IconButton></Stack> : null}
+                {editingMessageId ? <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ px: 1, py: 0.6, mb: 0.6, borderLeft: `3px solid ${themeColors.secondaryDark}`, bgcolor: themeColors.primarySoft }}><Typography sx={{ fontSize: 11 }}>Editing message</Typography><IconButton size="small" aria-label="Cancel edit" onClick={() => { setEditingMessageId(""); setDraft(""); }}><CloseRounded fontSize="small" /></IconButton></Stack> : null}
+                {emojiOpen && selectedConversationId ? <Paper elevation={8} sx={{ position: "absolute", zIndex: 10, width: 330, maxWidth: "calc(100% - 32px)", p: 1.25, border: "1px solid", borderColor: themeColors.border, borderRadius: "4px", bottom: 92, right: { xs: 16, md: 24 }, bgcolor: themeColors.cardBg }}>
+                  <TextField size="small" fullWidth value={emojiQuery} onChange={(event) => setEmojiQuery(event.target.value)} placeholder="Search emojis" inputProps={{ "aria-label": "Search emojis" }} sx={{ mb: 1 }} />
+                  <Stack direction="row" spacing={0.25} sx={{ overflowX: "auto", mb: 1 }}>
+                    {Object.keys(emojiGroups).map((category) => <Button key={category} size="small" onClick={() => { setEmojiCategory(category); setEmojiQuery(""); }} sx={{ minWidth: "auto", px: 1, fontSize: 10, color: emojiCategory === category ? themeColors.secondaryDark : themeColors.textMuted, borderBottom: emojiCategory === category ? `2px solid ${themeColors.primary}` : "2px solid transparent", borderRadius: 0 }}>{category}</Button>)}
+                  </Stack>
+                  <Box sx={{ display: "grid", gridTemplateColumns: "repeat(8, 1fr)", gap: 0.25, maxHeight: 170, overflowY: "auto" }}>
+                    {(emojiQuery ? Object.values(emojiGroups).flat() : emojiCategory === "Recent" ? recentEmojis : emojiGroups[emojiCategory]).filter((emoji, index, list) => list.indexOf(emoji) === index).filter((emoji) => !emojiQuery || emoji.includes(emojiQuery)).map((emoji) => <IconButton key={emoji} size="small" onClick={() => insertEmoji(emoji)} aria-label={`Insert ${emoji}`} sx={{ fontSize: 22, borderRadius: "4px" }}>{emoji}</IconButton>)}
+                  </Box>
+                </Paper> : null}
+                {chatAttachment ? <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ px: 1, py: 0.4, mb: 0.5, border: "1px solid", borderColor: themeColors.border, borderRadius: "4px" }}><Typography variant="caption" noWrap>{chatAttachment.name} · {Math.ceil(chatAttachment.size / 1024)} KB</Typography><IconButton size="small" aria-label="Remove attachment" onClick={() => { setChatAttachment(null); if (chatFileInputRef.current) chatFileInputRef.current.value = ""; }}><CloseRounded fontSize="small" /></IconButton></Stack> : null}
                 <Stack direction="row" spacing={1} alignItems="flex-end">
                   <TextField
                     inputRef={draftInputRef}
                     fullWidth
                     size="small"
-                    multiline
-                    maxRows={5}
                     value={draft}
                     onChange={handleDraftChange}
+                    onPaste={handleDraftPaste}
                     disabled={!selectedConversationId}
                     placeholder={
                       selectedConversationId
@@ -1754,7 +1897,7 @@ const CommunicationHub = () => {
                   <IconButton
                     color="primary"
                     onClick={sendChat}
-                    disabled={!draft.trim() || !selectedConversationId}
+                    disabled={(!draft.trim() && !chatAttachment) || !selectedConversationId}
                     aria-label="Send message"
                     sx={{
                       width: 40,
@@ -1772,7 +1915,7 @@ const CommunicationHub = () => {
         )}
 
         {tab === 2 && (
-          <Box sx={{ p: { xs: 1.5, md: 2.5 }, minHeight: 590 }}>
+          <Box sx={{ flex: 1, minWidth: 0, p: { xs: 1.5, md: 2.5 }, minHeight: 590, overflow: "auto" }}>
             <Grid container spacing={2.5} alignItems="stretch">
               <Grid item xs={12} lg={5}>
                 <Paper
@@ -2105,7 +2248,7 @@ const CommunicationHub = () => {
         )}
 
         {tab === 3 && (
-          <Box sx={{ p: { xs: 1.5, md: 2.5 }, minHeight: 590 }}>
+          <Box sx={{ flex: 1, minWidth: 0, p: { xs: 1.5, md: 2.5 }, minHeight: 590, overflow: "auto" }}>
             <Grid container spacing={2}>
               <Grid item xs={12} md={6}>
                 <Paper
@@ -2464,12 +2607,66 @@ const CommunicationHub = () => {
   );
 };
 
+const WorkspaceRail = ({ tab, setTab, onHrBot }) => (
+  <Box sx={{ width: 64, flex: "0 0 64px", alignSelf: "stretch", borderRight: `1px solid ${themeColors.border}`, bgcolor: themeColors.primarySoft, py: 1, overflow: "hidden" }}>
+    <Stack spacing={0.5} alignItems="center">
+      {[[0, <EmailRounded />, "Mail"], [1, <ChatBubbleOutlineRounded />, "Chat"], [2, <CalendarMonthRounded />, "Meetings"], [3, <CallRounded />, "Calls"]].map(([value, icon, label]) => <Button key={label} onClick={() => setTab(value)} sx={{ minWidth: 0, width: "88%", p: 0.6, color: tab === value ? themeColors.secondaryDark : themeColors.textMuted, flexDirection: "column", gap: 0.2, textTransform: "none", fontSize: 9, borderRadius: "6px", bgcolor: tab === value ? themeColors.cardBg : "transparent" }}>{icon}<span>{label}</span></Button>)}
+      <Button onClick={onHrBot} sx={{ minWidth: 0, width: "88%", p: 0.6, color: themeColors.secondaryDark, flexDirection: "column", gap: 0.2, textTransform: "none", fontSize: 9 }}><SmartToyRounded fontSize="small" /><span>HR Bot</span></Button>
+    </Stack>
+  </Box>
+);
+
+const DraggableAiButton = ({ onClick }) => {
+  const [position, setPosition] = useState(() => { try { return JSON.parse(localStorage.getItem("hrms.aiButtonPosition") || "null") || { right: 24, bottom: 24 }; } catch { return { right: 24, bottom: 24 }; } });
+  const handleDragEnd = (event) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const next = { right: Math.max(8, window.innerWidth - rect.right), bottom: Math.max(8, window.innerHeight - rect.bottom) };
+    setPosition(next);
+    localStorage.setItem("hrms.aiButtonPosition", JSON.stringify(next));
+  };
+  return <IconButton draggable onDragEnd={handleDragEnd} onClick={onClick} aria-label="Open HR Bot" sx={{ position: "fixed", right: position.right, bottom: position.bottom, zIndex: 20, width: 48, height: 48, bgcolor: themeColors.primary, color: themeColors.cardBg, boxShadow: `0 4px 14px ${themeColors.overlay2}`, "&:hover": { bgcolor: themeColors.secondaryDark } }}><SmartToyRounded /></IconButton>;
+};
+
 const MailPanel = ({ user, canSeeAllLeaves, navigate }) => {
   const [mails, setMails] = useState([]);
   const [selected, setSelected] = useState(null);
   const [composeOpen, setComposeOpen] = useState(false);
-  const [form, setForm] = useState({ to: "", subject: "", body: "" });
+  const [mailFolder, setMailFolder] = useState("inbox");
+  const [form, setForm] = useState({ to: [], cc: [], bcc: [], subject: "", bodyHtml: "" });
+  const [recipientDraft, setRecipientDraft] = useState({ to: "", cc: "", bcc: "" });
+  const [mailAttachments, setMailAttachments] = useState([]);
+  const mailFileInputRef = useRef(null);
   const [notice, setNotice] = useState("");
+  const [mailError, setMailError] = useState("");
+  const [sendingMail, setSendingMail] = useState(false);
+
+  const addRecipient = (field, value) => {
+    const email = String(value || "").trim().replace(/[;,]$/, "");
+    if (!email) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setMailError(`Invalid email address: ${email}`);
+      return;
+    }
+    setForm((current) => current[field].includes(email) ? current : { ...current, [field]: [...current[field], email] });
+    setRecipientDraft((current) => ({ ...current, [field]: "" }));
+    setMailError("");
+  };
+
+  const removeRecipient = (field, email) => setForm((current) => ({ ...current, [field]: current[field].filter((item) => item !== email) }));
+
+  const handleRecipientKey = (event, field) => {
+    if (["Enter", ",", ";"].includes(event.key)) {
+      event.preventDefault();
+      addRecipient(field, recipientDraft[field]);
+    }
+  };
+
+  const resetComposer = () => {
+    setComposeOpen(false);
+    setForm({ to: [], cc: [], bcc: [], subject: "", bodyHtml: "" });
+    setRecipientDraft({ to: "", cc: "", bcc: "" });
+    setMailAttachments([]);
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -2480,8 +2677,9 @@ const MailPanel = ({ user, canSeeAllLeaves, navigate }) => {
         );
         const rows = response?.data?.data || [];
         if (!mounted) return;
-        setMails(
-          rows.map((leave) => ({
+        setMails((current) => [
+          ...current.filter((item) => item.kind === "mail"),
+          ...rows.map((leave) => ({
             id: `leave-${leave._id}`,
             kind: "leave",
             subject: `Leave request · ${String(leave.leaveType || "Leave").replace(/^./, (c) => c.toUpperCase())}`,
@@ -2493,7 +2691,7 @@ const MailPanel = ({ user, canSeeAllLeaves, navigate }) => {
             status: leave.status,
             body: `Leave request from ${leave.fromDate ? new Date(leave.fromDate).toLocaleDateString("en-IN") : "—"} to ${leave.toDate ? new Date(leave.toDate).toLocaleDateString("en-IN") : "—"}. Reason: ${leave.reason || "No reason provided."}`,
           })),
-        );
+        ]);
       } catch {
         setMails([]);
       }
@@ -2504,54 +2702,127 @@ const MailPanel = ({ user, canSeeAllLeaves, navigate }) => {
     };
   }, [canSeeAllLeaves, user?.email]);
 
-  const sentMails = useMemo(() => {
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem("hrms_communication_sent") || "[]",
-      );
-      return Array.isArray(saved) ? saved : [];
-    } catch {
-      return [];
-    }
-  }, [composeOpen]);
+  useEffect(() => {
+    let mounted = true;
+    execReq("/mail?folder=sent&limit=50")
+      .then((response) => {
+        if (!mounted) return;
+        const rows = response?.data?.data || [];
+        setMails((current) => [
+          ...current.filter((item) => item.kind === "leave"),
+          ...rows.map((mail) => ({
+            ...mail,
+            id: `mail-${mail._id}`,
+            kind: "mail",
+            sender: mail.fromName || mail.fromEmail,
+            recipient: (mail.to || []).map((item) => item.email).join(", "),
+            date: mail.sentAt || mail.createdAt,
+            status: mail.deliveryStatus,
+            body: mail.bodyText || "(Attachment only)",
+          })),
+        ]);
+      })
+      .catch((error) => {
+        if (mounted) setMailError(error?.response?.data?.message || "Could not load sent mail.");
+      });
+    return () => { mounted = false; };
+  }, []);
 
-  const allMails = [...mails, ...sentMails].sort(
-    (a, b) => new Date(b.date) - new Date(a.date),
+  useEffect(() => {
+    let mounted = true;
+    execReq(`/mail?folder=${mailFolder}&limit=50`).then((response) => {
+      if (!mounted) return;
+      const rows = response?.data?.data || [];
+      setMails((current) => [
+        ...current.filter((item) => item.kind === "leave" || item.folder !== mailFolder),
+        ...rows.map((mail) => ({ ...mail, id: `mail-${mail._id}`, kind: "mail", sender: mail.fromName || mail.fromEmail, recipient: (mail.to || []).map((item) => item.email).join(", "), date: mail.sentAt || mail.createdAt, status: mail.deliveryStatus, body: mail.bodyText || "(Attachment only)" })),
+      ]);
+    }).catch((error) => setMailError(error?.response?.data?.message || "Could not load mail."));
+    return () => { mounted = false; };
+  }, [mailFolder]);
+
+  const allMails = useMemo(
+    () => [...mails].sort((a, b) => new Date(b.date) - new Date(a.date)),
+    [mails],
   );
 
-  const sendMail = () => {
-    if (!form.to.trim() || !form.subject.trim() || !form.body.trim()) {
+  const sendMail = async () => {
+    // Commit an address that is still being typed in the recipient input. The
+    // visible value lives in recipientDraft until Enter/comma/semicolon is
+    // pressed, but the send payload is built from form.* arrays.
+    const pendingRecipients = {};
+    ["to", "cc", "bcc"].forEach((field) => {
+      const pending = String(recipientDraft[field] || "").trim().replace(/[;,]$/, "");
+      pendingRecipients[field] = pending ? [...form[field], pending] : form[field];
+    });
+    const nextForm = { ...form, ...pendingRecipients };
+    const bodyHtml = document.querySelector('[contenteditable="true"]')?.innerHTML || nextForm.bodyHtml || "";
+    const bodyText = bodyHtml.replace(/<[^>]*>/g, "").trim();
+    if (!nextForm.to.length || !nextForm.subject.trim() || !bodyText) {
       setNotice("Recipient, subject and message are required.");
       return;
     }
+    setSendingMail(true);
+    setMailError("");
     try {
-      const current = JSON.parse(
-        localStorage.getItem("hrms_communication_sent") || "[]",
-      );
-      localStorage.setItem(
-        "hrms_communication_sent",
-        JSON.stringify([
-          {
-            ...form,
-            id: Date.now(),
-            sender: user?.email || "You",
-            date: new Date().toISOString(),
-          },
-          ...(Array.isArray(current) ? current : []),
-        ]),
-      );
-      setNotice(
-        "Internal message saved to Sent. External email delivery is not claimed.",
-      );
-    } catch {
-      setNotice("Message could not be saved.");
+      const payload = new FormData();
+      ["to", "cc", "bcc"].forEach((field) => payload.append(field, nextForm[field].join(",")));
+      payload.append("subject", nextForm.subject);
+      payload.append("bodyHtml", bodyHtml);
+      mailAttachments.forEach((file) => payload.append("attachments", file));
+      const response = await execReq.post("/mail/send", payload);
+      const result = response?.data;
+      const delivery = result?.data?.deliveryStatus || (result?.deliveryOk ? "sent" : "failed");
+      if (!result?.deliveryOk && delivery !== "internal" && delivery !== "scheduled") {
+        setMailError(result?.message || result?.data?.deliveryError || "External email delivery failed.");
+      } else {
+        const ext = result?.data?.externalRecipients || [];
+        setNotice(ext.length ? `Saved. Internal recipients received the message. ${ext.length} external recipient(s) may not be delivered if SMTP is not configured.` : result?.message || "Message sent.");
+      }
+      const sent = result?.data;
+      if (sent) {
+        setMails((current) => [{
+          ...sent,
+          id: `mail-${sent._id}`,
+          kind: "mail",
+          sender: sent.fromName || sent.fromEmail,
+          recipient: (sent.to || []).map((item) => item.email).join(", "),
+          date: sent.sentAt || sent.createdAt,
+          status: sent.deliveryStatus,
+          body: sent.bodyText || "(Attachment only)",
+        }, ...current]);
+        resetComposer();
+      }
+    } catch (error) {
+      setMailError(error?.response?.data?.message || "Message could not be sent.");
+    } finally {
+      setSendingMail(false);
     }
-    setForm({ to: "", subject: "", body: "" });
-    setComposeOpen(false);
+  };
+
+  const saveDraft = async () => {
+    try {
+      const payload = new FormData();
+      ["to", "cc", "bcc"].forEach((field) => payload.append(field, form[field].join(",")));
+      payload.append("subject", form.subject);
+      payload.append("bodyHtml", form.bodyHtml);
+      mailAttachments.forEach((file) => payload.append("attachments", file));
+      const response = await execReq.post("/mail/drafts", payload);
+      setNotice(response?.data?.message || "Draft saved.");
+      resetComposer();
+    } catch (error) {
+      setMailError(error?.response?.data?.message || "Draft could not be saved.");
+    }
+  };
+
+  const discardComposer = () => {
+    const hasText = form.subject || form.bodyHtml.replace(/<[^>]*>/g, "").trim() || form.to.length || form.cc.length || form.bcc.length || mailAttachments.length;
+    if (hasText && !window.confirm("Discard this message?")) return;
+    resetComposer();
   };
 
   return (
-    <Box>
+    <Box sx={{ flex: 1, minWidth: 0, minHeight: "100%", overflow: "hidden" }}>
       <Stack
         direction="row"
         justifyContent="space-between"
@@ -2584,6 +2855,7 @@ const MailPanel = ({ user, canSeeAllLeaves, navigate }) => {
           {notice}
         </Alert>
       ) : null}
+      {mailError ? <Alert severity="error" onClose={() => setMailError("")} sx={{ m: 1.5, borderRadius: "4px" }}>{mailError}</Alert> : null}
       <Grid container sx={{ minHeight: 540 }}>
         <Grid
           item
@@ -2595,6 +2867,9 @@ const MailPanel = ({ user, canSeeAllLeaves, navigate }) => {
             bgcolor: themeColors.hover,
           }}
         >
+          <Stack direction="row" spacing={1} sx={{ px: 1.5, pt: 1.2, borderBottom: `1px solid ${themeColors.border}` }}>
+            {[['inbox','Inbox'],['sent','Sent'],['drafts','Drafts']].map(([value,label]) => <Button key={value} size="small" onClick={() => setMailFolder(value)} sx={{ minWidth: 0, px: 0.5, borderBottom: mailFolder === value ? `2px solid ${themeColors.primary}` : "2px solid transparent", borderRadius: 0, color: mailFolder === value ? themeColors.primary : "text.secondary", textTransform: "none" }}>{label}</Button>)}
+          </Stack>
           {allMails.length ? (
             allMails.map((mail) => (
               <Box
@@ -2655,7 +2930,7 @@ const MailPanel = ({ user, canSeeAllLeaves, navigate }) => {
           )}
         </Grid>
         <Grid item xs={12} md={8}>
-          {selected ? (
+          {composeOpen ? <InlineMailComposer form={form} setForm={setForm} recipientDraft={recipientDraft} setRecipientDraft={setRecipientDraft} addRecipient={addRecipient} removeRecipient={removeRecipient} handleRecipientKey={handleRecipientKey} attachments={mailAttachments} setAttachments={setMailAttachments} fileInputRef={mailFileInputRef} onSend={sendMail} onSave={saveDraft} onDiscard={discardComposer} sending={sendingMail} /> : selected ? (
             <Box sx={{ p: { xs: 2, md: 3 } }}>
               <Stack direction="row" justifyContent="space-between">
                 <Box>
@@ -2683,6 +2958,8 @@ const MailPanel = ({ user, canSeeAllLeaves, navigate }) => {
                   {selected.sender}
                 </Box>
               </Typography>
+              <Typography sx={{ fontSize: 12, color: "text.secondary", mt: 0.5 }}>CC: <Box component="span" color="text.primary" fontWeight={600}>{(selected.cc || []).map((item) => item.email || item).join(", ") || "—"}</Box></Typography>
+              <Typography sx={{ fontSize: 12, color: "text.secondary", mt: 0.5 }}>BCC: <Box component="span" color="text.primary" fontWeight={600}>{(selected.bcc || []).map((item) => item.email || item).join(", ") || "—"}</Box></Typography>
               <Typography
                 sx={{ fontSize: 12, color: "text.secondary", mt: 0.5 }}
               >
@@ -2701,10 +2978,10 @@ const MailPanel = ({ user, canSeeAllLeaves, navigate }) => {
                   bgcolor: themeColors.hover,
                 }}
               >
-                <Typography sx={{ fontSize: 13, lineHeight: 1.7 }}>
-                  {selected.body}
-                </Typography>
+                <Box sx={{ fontSize: 13, lineHeight: 1.7 }} dangerouslySetInnerHTML={{ __html: selected.bodyHtml || selected.body || "" }} />
               </Paper>
+              {selected.attachments?.length ? <Stack direction="row" spacing={0.6} sx={{ mt: 1, flexWrap: "wrap" }}>{selected.attachments.map((file) => <Button key={file._id} component="a" href={file.downloadUrl} target="_blank" rel="noreferrer" size="small" startIcon={<AttachFileRounded fontSize="small" />} sx={{ textTransform: "none" }}>{file.originalName}</Button>)}</Stack> : null}
+              {selected.kind === "mail" ? <Stack direction="row" spacing={1} sx={{ mt: 2 }}><Button size="small" onClick={() => { setComposeOpen(true); setSelected(null); setForm((current) => ({ ...current, to: (selected.to || []).map((item) => item.email || item), cc: [], bcc: [], subject: `Re: ${selected.subject || ""}`, bodyHtml: `<p><br/><br/>${selected.bodyHtml || selected.body || ""}</p>` })); }}>Reply</Button><Button size="small" onClick={() => { setComposeOpen(true); setSelected(null); setForm((current) => ({ ...current, to: [...(selected.to || []).map((item) => item.email || item), ...(selected.cc || []).map((item) => item.email || item)], cc: [], bcc: [], subject: `Re: ${selected.subject || ""}`, bodyHtml: `<p><br/><br/>${selected.bodyHtml || selected.body || ""}</p>` })); }}>Reply all</Button><Button size="small" onClick={() => { setComposeOpen(true); setSelected(null); setForm((current) => ({ ...current, to: [(selected.fromEmail || selected.sender || "")], cc: [], bcc: [], subject: `Fwd: ${selected.subject || ""}`, bodyHtml: `<p><br/><br/>${selected.bodyHtml || selected.body || ""}</p>` })); }}>Forward</Button></Stack> : null}
               {selected.kind === "leave" && canSeeAllLeaves ? (
                 <Button
                   variant="outlined"
@@ -2741,7 +3018,7 @@ const MailPanel = ({ user, canSeeAllLeaves, navigate }) => {
         </Grid>
       </Grid>
       <Dialog
-        open={composeOpen}
+        open={false}
         onClose={() => setComposeOpen(false)}
         fullWidth
         maxWidth="sm"
@@ -2791,6 +3068,7 @@ const MailPanel = ({ user, canSeeAllLeaves, navigate }) => {
             variant="contained"
             startIcon={<SendRounded />}
             onClick={sendMail}
+            disabled={sendingMail}
             sx={{ borderRadius: "4px" }}
           >
             Send
@@ -2799,6 +3077,19 @@ const MailPanel = ({ user, canSeeAllLeaves, navigate }) => {
       </Dialog>
     </Box>
   );
+};
+
+const InlineMailComposer = ({ form, setForm, recipientDraft, setRecipientDraft, addRecipient, removeRecipient, handleRecipientKey, attachments, setAttachments, fileInputRef, onSend, onSave, onDiscard, sending }) => {
+  const recipientRow = (field, label) => <Stack direction="row" alignItems="center" spacing={1} sx={{ minHeight: 46, borderBottom: `1px solid ${themeColors.border}`, px: 1.5 }}><Typography sx={{ width: 54, fontSize: 13, color: "text.secondary" }}>{label}</Typography><Stack direction="row" spacing={0.5} useFlexGap flexWrap="wrap" sx={{ flex: 1, py: 0.7 }}>{form[field].map((email) => <Chip key={email} label={email} onDelete={() => removeRecipient(field, email)} size="small" sx={{ bgcolor: themeColors.primarySoft, color: themeColors.textPrimary }} />)}<TextField variant="standard" value={recipientDraft[field]} onChange={(event) => setRecipientDraft((current) => ({ ...current, [field]: event.target.value }))} onKeyDown={(event) => handleRecipientKey(event, field)} placeholder={form[field].length ? "Add address" : "Email address"} InputProps={{ disableUnderline: true }} sx={{ minWidth: 150, flex: 1 }} /></Stack></Stack>;
+  return <Box sx={{ height: "100%", display: "flex", flexDirection: "column", bgcolor: themeColors.cardBg }}>
+    <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ p: 1.5, borderBottom: `1px solid ${themeColors.border}` }}><Typography sx={{ fontSize: 18, fontWeight: 800 }}>New message</Typography><Stack direction="row" spacing={1}><Button size="small" onClick={onDiscard}>Discard</Button><Button size="small" onClick={onSave}>Save draft</Button><Button size="small" variant="contained" startIcon={<SendRounded />} onClick={onSend} disabled={sending}>Send</Button></Stack></Stack>
+    {recipientRow("to", "To")}
+    {recipientRow("cc", "CC")}
+    {recipientRow("bcc", "BCC")}
+    <Stack direction="row" alignItems="center" sx={{ minHeight: 46, borderBottom: `1px solid ${themeColors.border}`, px: 1.5 }}><Typography sx={{ width: 54, fontSize: 13, color: "text.secondary" }}>Subject</Typography><TextField variant="standard" fullWidth value={form.subject} onChange={(event) => setForm((current) => ({ ...current, subject: event.target.value }))} InputProps={{ disableUnderline: true }} /></Stack>
+    <Box sx={{ m: 1.5, border: `1px solid ${themeColors.border}`, borderRadius: "6px", flex: 1, minHeight: 220, display: "flex", flexDirection: "column" }}><Stack direction="row" spacing={1} sx={{ p: 0.8, borderBottom: `1px solid ${themeColors.border}` }}><FormatBoldRounded fontSize="small" /><FormatItalicRounded fontSize="small" /><FormatListBulletedRounded fontSize="small" /><LinkRounded fontSize="small" /><IconButton size="small" onClick={() => fileInputRef.current?.click()}><AttachFileRounded fontSize="small" /></IconButton></Stack><Box contentEditable suppressContentEditableWarning onInput={(event) => { const html = event.currentTarget?.innerHTML || ""; setForm((current) => ({ ...current, bodyHtml: html })); }} dangerouslySetInnerHTML={{ __html: form.bodyHtml || "" }} sx={{ p: 2, outline: "none", flex: 1, overflowY: "auto", fontSize: 14 }} />{attachments.length ? <Stack direction="row" spacing={0.6} sx={{ p: 1, borderTop: `1px solid ${themeColors.border}`, flexWrap: "wrap" }}>{attachments.map((file) => <Chip key={`${file.name}-${file.size}`} label={`${file.name} · ${Math.ceil(file.size / 1024)} KB`} onDelete={() => setAttachments((current) => current.filter((item) => item !== file))} size="small" />)}</Stack> : null}</Box>
+    <input ref={fileInputRef} hidden type="file" multiple onChange={(event) => setAttachments(Array.from(event.target.files || []))} />
+  </Box>;
 };
 
 export default CommunicationHub;

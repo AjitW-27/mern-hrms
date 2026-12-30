@@ -35,6 +35,7 @@ import {
   ScheduleOutlined,
   TaskAlt,
   WorkOutline,
+  AutoAwesomeOutlined,
 } from "@mui/icons-material";
 import { useNavigate } from "react-router-dom";
 import {
@@ -54,8 +55,20 @@ import { downloadBlob } from "../../lib/exportUtils";
 import { colors } from "../../theme/designTokens";
 import "./dashboard.css";
 
-const localDate = (value = new Date()) =>
-  new Date(value).toLocaleDateString("en-CA");
+const showRecruitmentFunnel = import.meta.env.VITE_SHOW_RECRUITMENT_FUNNEL === "true";
+const showRecentActivity = import.meta.env.VITE_SHOW_RECENT_ACTIVITY === "true";
+const showClockCard = import.meta.env.VITE_SHOW_CLOCK_CARD === "true";
+
+const localDate = (value = new Date()) => {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(value);
+  const part = (type) => parts.find((item) => item.type === type)?.value || "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+};
 const dateLabel = (value) =>
   value ? new Date(value).toLocaleDateString("en-GB") : "—";
 const nameOf = (value) =>
@@ -83,12 +96,12 @@ function MetricList({ items, total, onSelect, variant = "" }) {
     </button>)}
   </div>;
 }
-function DashboardCard({ title, children, footer, loading, error, retry }) {
+function DashboardCard({ title, children, footer, loading, error, retry, headerSlot }) {
   return (
     <Card className="dashboard-card">
       <div className="dashboard-card__header">
         <span className="dashboard-card__icon" aria-hidden="true"><LayersOutlined fontSize="small" /></span>
-        <h2>{title}</h2>
+        <h2>{title}</h2>{headerSlot && <div className="dashboard-card__header-slot">{headerSlot}</div>}
       </div>
       <div className="dashboard-card__body">
         {loading ? (
@@ -102,6 +115,13 @@ function DashboardCard({ title, children, footer, loading, error, retry }) {
       {footer && <div className="dashboard-card__footer">{footer}</div>}
     </Card>
   );
+}
+function ChartEmptyPreview({ kind = "bars", hint = "Data will appear when available." }) {
+  return <div className={`chart-empty-preview chart-empty-preview--${kind}`} aria-label="No data yet">
+    <div className="chart-empty-preview__graphic" aria-hidden="true">
+      {kind === "donut" ? <span className="chart-empty-preview__donut" /> : kind === "line" ? <svg viewBox="0 0 260 100"><path d="M4 82 C45 38 62 64 94 48 S150 24 178 48 S220 35 256 14" /></svg> : kind === "funnel" ? [78, 64, 50, 36].map((width, index) => <i key={index} style={{ width: `${width}%` }} />) : [36, 58, 78, 48].map((height, index) => <i key={index} style={{ height: `${height}%` }} />)}
+    </div><span className="chart-empty-preview__pill">No data yet</span><small>{hint}</small>
+  </div>;
 }
 function Legend({ items, className = "", onSelect }) {
   return (
@@ -119,10 +139,7 @@ function Legend({ items, className = "", onSelect }) {
 function DonutChart({ data, total, centerLabel, emptyText = "No data yet", onSelect }) {
   const populated = data.filter((item) => item.value > 0),
     count = populated.reduce((sum, item) => sum + item.value, 0);
-  if (!populated.length)
-    return (
-      <EmptyState title="No data yet" description={emptyText} minHeight={220} />
-    );
+  if (!populated.length) return <ChartEmptyPreview kind="donut" hint={emptyText} />;
   return (
     <div className="chart-with-legend" aria-label={`${centerLabel}: ${total}`}>
       <div className="donut-chart">
@@ -164,7 +181,7 @@ function DonutChart({ data, total, centerLabel, emptyText = "No data yet", onSel
 }
 function HeadcountChart({ data, onSelect }) {
   const total = data.reduce((sum, item) => sum + Number(item.value || 0), 0);
-  if (!total) return <EmptyState title="No employee data" description="Department breakdown will appear when records are available." minHeight={220} />;
+  if (!total) return <ChartEmptyPreview hint="Department data will appear when employees are added." />;
   const rows = data.filter(item => Number(item.value) > 0).map((item, index) => ({ ...item, color: chartTeal[index % chartTeal.length] }));
   return <div className="headcount-visual">
     <div className="headcount-visual__ring" style={{ "--progress": "100%" }}>
@@ -175,7 +192,7 @@ function HeadcountChart({ data, onSelect }) {
 }
 function EmployeeStatusVisual({ data, onSelect }) {
   const total = data.reduce((sum, item) => sum + Number(item.value || 0), 0);
-  if (!total) return <EmptyState title="No employee data" description="Employment types will appear when employee records are available." minHeight={200} />;
+  if (!total) return <ChartEmptyPreview kind="donut" hint="Employment data will appear when available." />;
   const items = data.map((item, index) => ({ ...item, color: statusColors[index] }));
   return <div className="employee-status-visual">
     <div className="employee-status-visual__chart">
@@ -191,7 +208,7 @@ function EmployeeStatusVisual({ data, onSelect }) {
 }
 function RecruitmentVisual({ data, onSelect }) {
   const colors = ["var(--chart1)", "var(--chart2)", "var(--chart3)", "var(--chart5)"];
-  if (!data.some(item => item.value > 0)) return <EmptyState title="No recruitment data" description="Recruitment stages will appear when records are available." minHeight={220} />;
+  if (!data.some(item => item.value > 0)) return <ChartEmptyPreview kind="funnel" hint="Recruitment stages will appear when available." />;
   const max = Math.max(...data.map(item => Number(item.value || 0)), 1);
   return <div className="recruitment-visual">
     <div className="recruitment-visual__funnel">{data.map((item, index) => <button key={item.name} type="button" className="recruitment-visual__segment" onClick={() => onSelect(item)} style={{"--segment-color": colors[index], width: `${Math.max(32, 100 - index * 19)}%`}} title={`${item.name}: ${item.value}`}><strong>{item.value}</strong></button>)}</div>
@@ -419,6 +436,17 @@ export default function SmartDashboard() {
       : employees.find(
           (employee) => idOf(employee) === idOf(performer.employee),
         ));
+  const topPerformers = (resources.performance?.data || [])
+    .map((item) => ({
+      ...item,
+      employee:
+        typeof item.employee === "object"
+          ? item.employee
+          : employees.find((employee) => idOf(employee) === idOf(item.employee)),
+    }))
+    .filter((item) => item.employee && Number.isFinite(Number(item.score)))
+    .sort((a, b) => Number(b.score) - Number(a.score))
+    .slice(0, 3);
   const jobs = resources.jobs?.data || [], candidates = resources.candidates?.data || [], interviews = resources.interviews?.data || [];
   const recruitment = [
     { name: "Openings", value: jobs.filter(job => job.status === "Open").reduce((sum, job) => sum + Number(job.openings || 0), 0), type: "jobs", field: "status", filter: "Open" },
@@ -511,7 +539,7 @@ export default function SmartDashboard() {
     <div className="smart-dashboard">
       <header className="dashboard-page-header">
         <div>
-          <div className="dashboard-breadcrumb">Home / Dashboard</div>
+        
           <h1>Dashboard</h1>
           <p>Workforce health, projects, and daily operations at a glance.</p>
         </div>
@@ -581,47 +609,7 @@ export default function SmartDashboard() {
           />
         ))}
       </section>
-      <section className="dashboard-grid dashboard-grid--row1">
-        <DashboardCard
-          title="Employees by department"
-          loading={resources.summary?.loading}
-          error={resources.summary?.error}
-          retry={load}
-          footer={action("View All Employees", "/dashboard/employees")}
-        >
-          <ResponsiveContainer width="100%" height={250}>
-            <BarChart
-              data={departments}
-              layout="vertical"
-              margin={{ left: 8, right: 36 }}
-            >
-              <CartesianGrid stroke="var(--border)" horizontal={false} />
-              <XAxis
-                type="number"
-                allowDecimals={false}
-                tick={{ fill: colors.textMuted, fontSize: 12 }}
-              />
-              <YAxis
-                type="category"
-                dataKey="name"
-                width={88}
-                tick={{ fill: colors.textMuted, fontSize: 12 }}
-              />
-              <Tooltip />
-              <Bar
-                dataKey="value"
-                fill="var(--chart2)"
-                radius={[0, 4, 4, 0]}
-                barSize={18}
-                onClick={(entry) => drill("employees", "department", entry?.name)}
-                style={{ cursor: "pointer" }}
-              >
-                {departments.map((item, index) => <Cell key={item.name} fill={chartTeal[index % chartTeal.length]} />)}
-                <LabelList dataKey="value" position="right" fill="var(--text-primary)" fontSize={12} />
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </DashboardCard>
+      <section className="dashboard-grid dashboard-grid--pair">
         <DashboardCard
           title="Headcount"
           loading={resources.summary?.loading}
@@ -631,67 +619,36 @@ export default function SmartDashboard() {
         </DashboardCard>
         <DashboardCard
           title="Attendance overview"
+          headerSlot={<span className="attendance-total">{k.totalEmployees ?? 0} employees</span>}
           loading={resources.attendance?.loading}
           error={resources.attendance?.error}
           retry={load}
           footer={action("View All Attendance", "/dashboard/attendance")}
         >
-          <div className="attendance-metrics">{attendance.map((item, index) => <button type="button" key={item.name} className={`attendance-metrics__item attendance-metrics__item--${index}`} onClick={() => drill("attendance", "status", item.name)}><span className="attendance-metrics__icon">{index === 0 ? <CheckCircleOutline /> : index === 1 ? <AccessTimeOutlined /> : index === 2 ? <DescriptionOutlined /> : <HighlightOffOutlined />}</span><strong>{item.value}</strong><span className="attendance-metrics__label">{item.name}</span><small>{percent(item.value, k.totalEmployees || 0)}%</small></button>)}</div>
-        </DashboardCard>
-      </section>
-      <section className="dashboard-grid dashboard-grid--three">
-        <DashboardCard
-          title="Tasks statistics"
-          loading={resources.projects?.loading}
-          error={resources.projects?.error}
-          retry={load}
-          footer={action("Manage Tasks", "/dashboard/projects")}
-        >
-          <div className="task-summary-visual"><button type="button" className="task-summary-visual__total" onClick={() => navigate("/dashboard/projects")}><AssignmentTurnedInOutlined /><strong>{tasks.length}</strong><span>Total Tasks</span></button><MetricList items={taskEntries} onSelect={(item) => navigate("/dashboard/projects")} /></div>
-        </DashboardCard>
-        <DashboardCard
-          title="Projects by status"
-          loading={resources.projects?.loading}
-          footer={action("View All Projects", "/dashboard/projects")}
-        >
-          <ResponsiveContainer width="100%" height={200}>
-            <BarChart
-            data={projectStatus}
-              margin={{ top: 12, right: 6, left: -20 }}
-            >
-              <CartesianGrid vertical={false} stroke={colors.border} />
-              <XAxis
-                dataKey="name"
-                tick={{ fill: colors.textMuted, fontSize: 11 }}
-              />
-              <YAxis
-                allowDecimals={false}
-                tick={{ fill: colors.textMuted, fontSize: 12 }}
-              />
-              <Tooltip />
-              <Bar dataKey="value" radius={[6, 6, 0, 0]} onClick={(entry) => drill("projects", "status", entry?.status)} style={{ cursor: "pointer" }}>
-                {projectStatus.map((item) => (
-                  <Cell key={item.name} fill={item.color} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-          <div className="priority-chips">
-            {priorities.map((item) => (
-              <Badge
-                key={item.name}
-                label={`${item.name} ${item.value}`}
-                tone={
-                  item.name === "High"
-                    ? "danger"
-                    : item.name === "Medium"
-                      ? "warning"
-                      : "success"
-                }
-              />
-            ))}
+          <div className="attendance-overview">
+            <div className="attendance-progress">
+              <div><span>Checked in</span><strong>{k.checkedIn ?? 0}/{k.totalEmployees ?? 0}</strong></div>
+              <div className="attendance-progress__track"><span style={{ width: `${k.totalEmployees ? Math.min(100, Math.round((k.checkedIn ?? 0) / k.totalEmployees * 100)) : 0}%` }} /></div>
+            </div>
+            <div className="attendance-tiles">
+              {[
+                ["Present", k.statusCounts?.present ?? 0, "success"],
+                ["Late", k.statusCounts?.late ?? 0, "warning"],
+                ["On leave", k.statusCounts?.onLeave ?? 0, "info"],
+                ...(k.statusCounts?.permission ? [["Permission", k.statusCounts.permission, "info"]] : []),
+                ["Absent", k.statusCounts?.absent ?? 0, "danger"],
+                ["Not marked", k.notMarked ?? 0, "muted"],
+              ].map(([label, value, tone]) => (
+                <button type="button" key={label} className={`attendance-tile attendance-tile--${tone}`} onClick={() => drill("attendance", "status", label)}>
+                  <strong>{value}</strong><span>{label}</span>
+                </button>
+              ))}
+            </div>
+            <div className="attendance-checked-out"><AccessTimeOutlined fontSize="small" /><span>Checked out</span><strong>{k.checkedOut ?? 0}</strong></div>
           </div>
         </DashboardCard>
+      </section>
+      <section className="dashboard-grid dashboard-grid--pair">
         <DashboardCard
           title="Todo"
           loading={resources.projects?.loading}
@@ -726,6 +683,26 @@ export default function SmartDashboard() {
             </div>
           </div>
         </DashboardCard>
+        <DashboardCard
+          title="Employees by department"
+          loading={resources.summary?.loading}
+          error={resources.summary?.error}
+          retry={load}
+          footer={action("View All Employees", "/dashboard/employees")}
+        >
+          <ResponsiveContainer width="100%" height={250}>
+            <BarChart data={departments} layout="vertical" margin={{ left: 8, right: 36 }}>
+              <CartesianGrid stroke="var(--border)" horizontal={false} />
+              <XAxis type="number" allowDecimals={false} tick={{ fill: colors.textMuted, fontSize: 12 }} />
+              <YAxis type="category" dataKey="name" width={88} tick={{ fill: colors.textMuted, fontSize: 12 }} />
+              <Tooltip />
+              <Bar dataKey="value" fill="var(--chart2)" radius={[0, 4, 4, 0]} barSize={18} onClick={(entry) => drill("employees", "department", entry?.name)} style={{ cursor: "pointer" }}>
+                {departments.map((item, index) => <Cell key={item.name} fill={chartTeal[index % chartTeal.length]} />)}
+                <LabelList dataKey="value" position="right" fill="var(--text-primary)" fontSize={12} />
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </DashboardCard>
       </section>
       <section className="dashboard-grid dashboard-grid--sales">
         <DashboardCard
@@ -758,7 +735,7 @@ export default function SmartDashboard() {
                 <Tooltip />
                 <Area type="monotone" dataKey="value" stroke="var(--chart2)" strokeWidth={3} fill="url(#salesFill)" activeDot={{ r: 6 }} />
               </AreaChart>
-          </ResponsiveContainer> : <EmptyState title="No data yet" description="Sales trends will appear when available." minHeight={220} />}
+          </ResponsiveContainer> : <ChartEmptyPreview kind="line" hint="Sales trends will appear when available." />}
         </DashboardCard>
         <DashboardCard
           title="Invoices by status"
@@ -775,15 +752,15 @@ export default function SmartDashboard() {
           />
         </DashboardCard>
       </section>
-      <section className="dashboard-grid dashboard-grid--three">
-        <DashboardCard
+      <section className={`dashboard-grid ${showRecruitmentFunnel || showRecentActivity ? "dashboard-grid--three" : "dashboard-grid--single"}`}>
+        {showRecruitmentFunnel && <DashboardCard
           title="Recruitment funnel"
           loading={resources.summary?.loading}
           footer={action("View All Applicants", "/dashboard/onboarding")}
         >
           <RecruitmentVisual data={recruitment} onSelect={(entry) => drill(entry.type, entry.field, entry.filter)} />
-        </DashboardCard>
-        <DashboardCard
+        </DashboardCard>}
+        {showClockCard && <DashboardCard
           title="Clock-in / out"
           loading={resources.attendance?.loading}
           error={resources.attendance?.error}
@@ -795,8 +772,8 @@ export default function SmartDashboard() {
             {label:"Checked out", count:punches.filter(p => p.checkOut && p.checkOut !== "-").length, field:"checkOut", value:"true"},
             {label:"Late arrivals", count:attendance.find(item => item.name === "Late")?.value || 0, field:"status", value:"Late"}
           ].map((item,index) => <button key={item.label} type="button" className={`clock-stats__item clock-stats__item--${index}`} onClick={() => item.field === "status" ? drill("attendance", "status", item.value) : navigate("/dashboard/attendance")}><span>{item.label}</span><b>{item.count}</b><em>{percent(item.count,k.totalEmployees || employees.length)}%</em></button>)}</div></div>
-        </DashboardCard>
-        <DashboardCard
+        </DashboardCard>}
+        {showRecentActivity && <DashboardCard
           title="Recent activities"
           loading={resources.summary?.loading}
           footer={action("View All Activity", "/dashboard/audit-logs")}
@@ -824,7 +801,7 @@ export default function SmartDashboard() {
               />
             )}
           </div>
-        </DashboardCard>
+        </DashboardCard>}
       </section>
       <section className="dashboard-grid dashboard-grid--half">
         <DashboardCard
@@ -851,63 +828,64 @@ export default function SmartDashboard() {
             )}
           </div>
         </DashboardCard>
-        <DashboardCard
-          title="Birthdays"
-          loading={resources.employees?.loading}
-          footer={action("View Employees", "/dashboard/employees")}
-        >
-          <div className="compact-list">
-            {employees
-              .filter((person) => person.dateOfBirth)
-              .slice(0, 4)
-              .map((employee) => (
-                <div className="list-row" key={idOf(employee)}>
-                  {person(employee)}
-                  <Badge label={dateLabel(employee.dateOfBirth)} />
-                </div>
-              ))}
-            {!employees.some((person) => person.dateOfBirth) && (
-              <EmptyState
-                title="No data yet"
-                description="Upcoming birthdays will appear here."
-                minHeight={150}
-              />
-            )}
-          </div>
-        </DashboardCard>
       </section>
       <section className="dashboard-grid dashboard-grid--half">
         <DashboardCard
-          title="Employee status"
-          loading={resources.employees?.loading}
-          footer={action("View All Employees", "/dashboard/employees")}
+          title="Upcoming birthdays"
+          loading={resources.summary?.loading}
+          error={resources.summary?.error}
+          retry={load}
+          footer={action("View Employees", "/dashboard/employees")}
         >
-          <EmployeeStatusVisual data={status} onSelect={(item) => drill("employees", "employmentType", item.name)} />
+          {feed.upcomingBirthdays?.length ? (
+            <div className="people-card-list">
+              {feed.upcomingBirthdays.slice(0, 5).map((personData) => (
+                <div className="people-card-row" key={personData._id}>
+                  <Avatar src={personData.avatar} name={personData.name} sx={{ width: 38, height: 38 }} />
+                  <div className="people-card-copy">
+                    <strong>{personData.name}</strong>
+                    <small>{personData.department}</small>
+                  </div>
+                  <div className="people-card-meta">
+                    <b>{personData.dateLabel}</b>
+                    <small>{personData.daysLeft === 0 ? "Today" : `${personData.daysLeft}d left`}</small>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <EmptyState title="No upcoming birthdays" description="No birthdays are scheduled in the next 30 days." minHeight={150} />
+          )}
         </DashboardCard>
         <DashboardCard
-          title="Top performer"
+          title="Top performers"
           loading={resources.performance?.loading}
           error={resources.performance?.error}
           retry={load}
           footer={action("View Performance", "/dashboard/performance")}
         >
-          {performerEmployee ? (
-            <div className="performer">
-              {person(performerEmployee)}
-              <div>
-                <span>Performance score</span>
-                <b>{performer.score}/5</b>
-              </div>
+          {topPerformers.length ? (
+            <div className="people-card-list">
+              {topPerformers.map((item, index) => (
+                <div className="people-card-row" key={item._id || index}>
+                  <Avatar src={item.employee.avatar} name={item.employee.fullName} sx={{ width: 38, height: 38 }} />
+                  <div className="people-card-copy">
+                    <strong>{item.employee.fullName}</strong>
+                    <small>{item.employee.designation || item.employee.role || "Employee"}</small>
+                  </div>
+                  <div className="people-card-score">
+                    <b>{Number(item.score).toFixed(1)}/5</b>
+                    <div className="people-card-progress"><span style={{ width: `${Math.min(100, (Number(item.score) / 5) * 100)}%` }} /></div>
+                  </div>
+                </div>
+              ))}
             </div>
           ) : (
-            <EmptyState
-              title="No data yet"
-              description="Reviewed performance data will appear here."
-              minHeight={150}
-            />
+            <EmptyState title="No performance data" description="Reviewed performance data will appear here." minHeight={150} />
           )}
         </DashboardCard>
       </section>
+      {/* <button className="dashboard-assistant" type="button" aria-label="Open AI assistant" onClick={() => navigate("/dashboard/communication")}><AutoAwesomeOutlined fontSize="small" /></button> */}
     </div>
   );
 }

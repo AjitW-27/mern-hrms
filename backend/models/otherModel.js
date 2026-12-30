@@ -5,6 +5,7 @@ const Performance = require("./performanceModel");
 // ANNOUNCEMENT
 const announcementSchema = new mongoose.Schema(
     {
+        organization: { type: mongoose.Schema.Types.ObjectId, ref: "Organization", index: true },
         title: { type: String, required: true },
         message: { type: String, required: true },
         audience: {
@@ -85,6 +86,7 @@ const documentSchema = new mongoose.Schema(
 // HOLIDAY
 const holidaySchema = new mongoose.Schema(
     {
+        organization: { type: mongoose.Schema.Types.ObjectId, ref: "Organization", index: true },
         name: { type: String, required: true },
         date: { type: Date, required: true },
         year: { type: Number, required: true },

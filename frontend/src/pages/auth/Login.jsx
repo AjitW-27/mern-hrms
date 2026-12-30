@@ -18,7 +18,7 @@ import {
 } from "@mui/icons-material";
 
 import { useNavigate, Link } from "react-router-dom";
-import execReq from "../../lib/execReq";
+import execReq, { persistAuthTokens } from "../../lib/execReq";
 import { loadGoogleIdentityServices } from "../../lib/googleLogin";
 import useAuthStore from "../../strore/authStore";
 import LoginImage from "../../assets/loginImg.png"; // Import the image
@@ -102,18 +102,7 @@ const Login = () => {
         throw new Error("Login response is missing token or user details.");
       }
 
-      const storage = formData.rememberMe ? localStorage : sessionStorage;
-      const otherStorage = formData.rememberMe ? sessionStorage : localStorage;
-      ["token", "hrms_token", "refreshToken", "hrms_refresh_token"].forEach((key) => {
-        otherStorage.removeItem(key);
-      });
-      storage.setItem("token", accessToken);
-      storage.setItem("hrms_token", accessToken);
-      if (payload.refreshToken) {
-        storage.setItem("refreshToken", payload.refreshToken);
-        storage.setItem("hrms_refresh_token", payload.refreshToken);
-      }
-      localStorage.setItem("rememberMe", String(formData.rememberMe));
+      persistAuthTokens(accessToken, payload.refreshToken, formData.rememberMe);
       localStorage.setItem("hrms_user", JSON.stringify(user));
 
       setAuth({

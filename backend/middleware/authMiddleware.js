@@ -402,10 +402,11 @@ const protect = async (req, res, next) => {
    ROLE PERMISSIONS
 ========================= */
 
-const getRolePermission = async (roleCode) => {
+const getRolePermission = async (roleCode, organization) => {
   const normalizedRole = normalizeRole(roleCode);
 
-  const cached = rolePermissionCache.get(normalizedRole);
+  const cacheKey = `${String(organization || "global")}:${normalizedRole}`;
+  const cached = rolePermissionCache.get(cacheKey);
 
   if (
     cached &&
@@ -414,14 +415,9 @@ const getRolePermission = async (roleCode) => {
     return cached.value;
   }
 
-  const role = await Role.findOne({
-    $or: [
-      { code: normalizedRole },
-      { name: normalizedRole },
-    ],
-  }).lean({ flattenMaps: true });
+  const role = await Role.findOne({ organization, $or: [{ code: normalizedRole }, { name: normalizedRole }] }).lean({ flattenMaps: true });
 
-  rolePermissionCache.set(normalizedRole, {
+  rolePermissionCache.set(cacheKey, {
     value: role,
     expiresAt: Date.now() + RBAC_CACHE_TTL,
   });
@@ -655,12 +651,13 @@ const resolveAction = (req) => {
 const hasPermission = async (
   roleCode,
   moduleName,
-  action
+  action,
+  organization
 ) => {
   const normalizedRole = normalizeRole(roleCode);
 
   const role = await getRolePermission(
-    normalizedRole
+    normalizedRole, organization
   );
 
   if (!role) {
@@ -763,7 +760,8 @@ const authorize = (...roles) => {
       const allowed = await hasPermission(
         current,
         moduleName,
-        action
+        action,
+        req.user?.organization
       );
 
       if (allowed) {
@@ -806,7 +804,7 @@ const permit = (
       // Disabling the editable RBAC matrix must not grant every explicit
       // permission. Apply the built-in role policy in that mode instead.
       const allowed = (await getRbacEnabled())
-        ? await hasPermission(roleCode, moduleName, action)
+        ? await hasPermission(roleCode, moduleName, action, req.user?.organization)
         : ["superadmin", "super_admin", "admin", "hr", "manager", "employee"].includes(roleCode)
           && Boolean(getDefaultRolePermissions(roleCode)?.[moduleName]?.[action]);
 

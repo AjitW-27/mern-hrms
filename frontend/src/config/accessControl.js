@@ -1,0 +1,2 @@
+export const PERMISSION_ACTIONS = ["create", "read", "update", "delete", "approve", "export", "manage"];
+export const PERMISSION_MODULES = [["dashboard", "Dashboard"], ["employees", "Employees"], ["departments", "Departments"], ["projects", "Projects"], ["attendance", "Attendance"], ["leave", "Leave"], ["payroll", "Payroll"], ["recruitment", "Recruitment"], ["communication", "Communication"], ["reports", "Reports"], ["settings", "Settings"]];

@@ -2,6 +2,9 @@ const express = require("express");
 const router = express.Router()
 const { protect, authorize } = require("../middleware/authMiddleware");
 const upload = require("../middleware/uploadMiddleware");
+const { requireTenant } = require("../middleware/tenantContext");
+
+router.use(protect, requireTenant);
 
 // Import Controller Functions
 const {

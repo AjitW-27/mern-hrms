@@ -11,6 +11,8 @@ const taskSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 const projectSchema = new mongoose.Schema({
+    organization: { type: mongoose.Schema.Types.ObjectId, ref: "Organization", index: true },
+    tenantId: { type: String, index: true },
     name: { type: String, required: true },
     code: { type: String, unique: true },
     client: { type: String },

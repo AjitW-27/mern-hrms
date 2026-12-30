@@ -5,9 +5,9 @@ const controller = require("../../controllers/rbac/role.controller");
 const authenticate = require("../../auth/middleware/authenticate");
 const { authorizeRoles } = require("../../middleware/authMiddleware");
 
-router.use(authenticate, authorizeRoles("superadmin", "admin", "hr"));
+router.use(authenticate, authorizeRoles("admin", "superadmin", "super_admin"));
 const { requireTenant } = require("../../middleware/tenantContext");
-router.use(requireTenant, (req, res) => res.status(503).json({ success: false, message: "Role administration is unavailable until tenant isolation is implemented." }));
+router.use(requireTenant);
 
 router.get("/", controller.getAll);
 router.get("/registry", controller.registry);

@@ -39,7 +39,7 @@ const getAll = asyncHandler(async (req, res) => {
   const search = String(req.query.search || "").trim();
   const isActive = req.query.isActive;
 
-  const query = {};
+  const query = { organization: req.tenantId };
   if (search) {
     query.$or = [
       { name: { $regex: search, $options: "i" } },
@@ -66,7 +66,7 @@ const getAll = asyncHandler(async (req, res) => {
 });
 
 const getOne = asyncHandler(async (req, res) => {
-  const role = await Role.findById(req.params.id);
+  const role = await Role.findOne({ _id: req.params.id, organization: req.tenantId });
   if (!role) {
     return res.status(404).json({ success: false, message: "Role not found" });
   }
@@ -79,8 +79,8 @@ const create = asyncHandler(async (req, res) => {
     return res.status(400).json({ success: false, message: "Role name is required" });
   }
 
-  const code = sanitizeRoleCode(req.body.code || name);
-  const exists = await Role.findOne({ $or: [{ code }, { name }] });
+  const code = sanitizeRoleCode(req.body.code || name).toUpperCase();
+  const exists = await Role.findOne({ organization: req.tenantId, $or: [{ code }, { name }] });
   if (exists) {
     return res.status(400).json({ success: false, message: "Role already exists" });
   }
@@ -92,7 +92,7 @@ const create = asyncHandler(async (req, res) => {
     permissions: normalizeMatrix(req.body.permissions || req.body.matrix, code),
     level: req.body.level || 100,
     isSystemRole: Boolean(req.body.isSystemRole),
-    organization: req.body.organization || null,
+    organization: req.tenantId,
     createdBy: req.user?._id,
     updatedBy: req.user?._id
   });
@@ -111,18 +111,24 @@ const create = asyncHandler(async (req, res) => {
 });
 
 const update = asyncHandler(async (req, res) => {
-  const role = await Role.findById(req.params.id);
+  const role = await Role.findOne({ _id: req.params.id, organization: req.tenantId });
   if (!role) {
     return res.status(404).json({ success: false, message: "Role not found" });
   }
   if (role.isSystemRole) {
-    return res.status(400).json({ success: false, message: "System roles cannot be modified" });
+    const allowedKeys = Object.keys(req.body).filter((key) => key !== "isActive");
+    if (allowedKeys.length > 0) {
+      return res.status(400).json({ success: false, message: "Only the status of system roles can be changed" });
+    }
+    if (typeof req.body.isActive !== "boolean") {
+      return res.status(400).json({ success: false, message: "isActive must be true or false" });
+    }
   }
 
   const before = role.toObject({ flattenMaps: true });
 
   if (req.body.name !== undefined) role.name = String(req.body.name).trim().toLowerCase();
-  if (req.body.code !== undefined) role.code = sanitizeRoleCode(req.body.code);
+  if (req.body.code !== undefined) role.code = sanitizeRoleCode(req.body.code).toUpperCase();
   if (req.body.description !== undefined) role.description = req.body.description;
   if (req.body.level !== undefined) role.level = Number(req.body.level);
   if (req.body.isActive !== undefined) role.isActive = Boolean(req.body.isActive);
@@ -149,7 +155,7 @@ const update = asyncHandler(async (req, res) => {
 });
 
 const deleteOne = asyncHandler(async (req, res) => {
-  const role = await Role.findById(req.params.id);
+  const role = await Role.findOne({ _id: req.params.id, organization: req.tenantId });
   if (!role) {
     return res.status(404).json({ success: false, message: "Role not found" });
   }
@@ -176,7 +182,7 @@ const deleteOne = asyncHandler(async (req, res) => {
 });
 
 const updatePermissions = asyncHandler(async (req, res) => {
-  const role = await Role.findById(req.params.id);
+  const role = await Role.findOne({ _id: req.params.id, organization: req.tenantId });
   if (!role) {
     return res.status(404).json({ success: false, message: "Role not found" });
   }
@@ -202,7 +208,7 @@ const updatePermissions = asyncHandler(async (req, res) => {
 });
 
 const updateStatus = asyncHandler(async (req, res) => {
-  const role = await Role.findById(req.params.id);
+  const role = await Role.findOne({ _id: req.params.id, organization: req.tenantId });
   if (!role) return res.status(404).json({ success: false, message: "Role not found" });
   if (typeof req.body.isActive !== "boolean") return res.status(400).json({ success: false, message: "isActive must be true or false" });
   if (!req.body.isActive && String(role.code).toLowerCase() === String(req.user?.role || "").toLowerCase()) {
@@ -224,18 +230,18 @@ const updateStatus = asyncHandler(async (req, res) => {
 });
 
 const clone = asyncHandler(async (req, res) => {
-  const source = await Role.findById(req.params.id);
+  const source = await Role.findOne({ _id: req.params.id, organization: req.tenantId });
   if (!source) {
     return res.status(404).json({ success: false, message: "Role not found" });
   }
 
   const name = String(req.body.name || "").trim().toLowerCase();
-  const code = sanitizeRoleCode(req.body.code || name);
+  const code = sanitizeRoleCode(req.body.code || name).toUpperCase();
   if (!name) {
     return res.status(400).json({ success: false, message: "New role name is required" });
   }
 
-  const exists = await Role.findOne({ $or: [{ name }, { code }] });
+  const exists = await Role.findOne({ organization: req.tenantId, $or: [{ name }, { code }] });
   if (exists) {
     return res.status(400).json({ success: false, message: "Role already exists" });
   }
@@ -247,7 +253,7 @@ const clone = asyncHandler(async (req, res) => {
     permissions: source.permissions,
     level: req.body.level || source.level || 100,
     isSystemRole: false,
-    organization: req.body.organization || source.organization || null,
+    organization: req.tenantId,
     createdBy: req.user?._id,
     updatedBy: req.user?._id
   });

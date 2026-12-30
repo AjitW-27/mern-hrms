@@ -20,6 +20,20 @@ const messageSchema = new mongoose.Schema(
     conversation: { type: mongoose.Schema.Types.ObjectId, ref: "Conversation", required: true, index: true },
     sender: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
     text: { type: String, required: true, trim: true, maxlength: 5000 },
+    editedAt: { type: Date, default: null },
+    deletedAt: { type: Date, default: null },
+    replyTo: { type: mongoose.Schema.Types.ObjectId, ref: "Message", default: null },
+    reactions: [{
+      user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+      emoji: { type: String, required: true, trim: true, maxlength: 16 },
+    }],
+    attachments: [{
+      filename: { type: String, required: true },
+      originalName: { type: String, required: true },
+      mimeType: { type: String, required: true },
+      size: { type: Number, required: true, min: 0 },
+      storagePath: { type: String, required: true },
+    }],
     readBy: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
   },
   { timestamps: true }

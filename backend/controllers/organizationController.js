@@ -23,9 +23,12 @@ const getOrganization = asyncHandler(async (req, res) => {
 
 const updateOrganization = asyncHandler(async (req, res) => {
   if (req.params.id && String(req.params.id) !== String(req.tenantId)) return res.status(404).json({ success: false, message: "Organization not found" });
+  const patch = safePatch(req.body);
   const before = await Organization.findById(req.tenantId).lean();
   if (!before) return res.status(404).json({ success: false, message: "Organization not found" });
-  const data = await Organization.findOneAndUpdate({ _id: req.tenantId }, { $set: safePatch(req.body) }, { new: true, runValidators: true });
+  const nextName = patch.name !== undefined ? String(patch.name).trim() : before.name;
+  if (!nextName) return res.status(400).json({ message: "Validation failed", errors: [{ field: "name", message: "Organization name is required" }] });
+  const data = await Organization.findOneAndUpdate({ _id: req.tenantId }, { $set: patch }, { new: true, runValidators: true });
   if (!data) return res.status(404).json({ success: false, message: "Organization not found" });
   await audit({ organization: req.tenantId, actor: req.user._id, action: "update", entityType: "Organization", entityId: data._id, before, after: data.toObject(), req });
   res.json({ success: true, message: "Organization updated", data });

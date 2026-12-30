@@ -39,7 +39,10 @@ async function login(req, res) {
     return res.status(503).json({ success: false, message: "Google sign-in is not available" });
   }
   const origin = req.get("origin");
-  const allowed = (process.env.CLIENT_URL || "http://localhost:5173,http://127.0.0.1:5173").split(",").map(value => value.trim().replace(/\/$/, ""));
+  const allowed = String(process.env.CLIENT_URL || "")
+    .split(",")
+    .map(value => value.trim().replace(/\/$/, ""))
+    .filter(Boolean);
   if (!allowed.includes(origin) || req.get("x-requested-with")?.toLowerCase() !== "xmlhttprequest") return res.status(403).json({ success: false, message: "Invalid Google sign-in request. Please sign in from HRMS." });
   if (typeof req.body.code !== "string" || !req.body.code.trim() || req.body.code.length > 4096) return res.status(400).json({ success: false, message: "Google did not return an authorization code. Please try again." });
   let identity;

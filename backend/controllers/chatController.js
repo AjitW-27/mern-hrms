@@ -4,6 +4,7 @@ const Leave = require("../models/leaveModule");
 const Payroll = require("../models/payrollModel");
 const { Conversation, Message } = require("../models/communicationModel");
 const asyncHandler = require("../utils/asyncHandler");
+const { ask, status: aiStatus } = require("../services/aiAssistantService");
 
 const BOT_EMAIL = "hr-bot@hrms.local";
 
@@ -46,7 +47,7 @@ const formatMoney = (value) => new Intl.NumberFormat("en-IN", {
 
 const getEmployeeForUser = async (userId) => Employee.findOne({ userId }).lean();
 
-const getHrBotResponse = async (text, userId) => {
+const legacyHrBotResponse = async (text, userId) => {
   const query = String(text || "").replace(/^@HR\s*Bot\b[:\s-]*/i, "").trim();
   const normalized = query.toLowerCase();
 
@@ -107,6 +108,14 @@ const getHrBotResponse = async (text, userId) => {
   ].join("\n");
 };
 
+const getHrBotResponse = async (text, req) => {
+  const state = aiStatus();
+  if (!state.enabled || state.mode !== "provider") {
+    throw Object.assign(new Error("HR Bot is not configured with a server-side LLM API key."), { status: 503, code: "AI_NOT_CONFIGURED" });
+  }
+  return ask(req, String(text || "").replace(/^@HR\s*Bot\b[:\s-]*/i, "").trim());
+};
+
 const getHrBotProfile = asyncHandler(async (req, res) => {
   const bot = await ensureHrBotUser();
   res.json({ success: true, data: { _id: bot._id, name: bot.name, email: bot.email, role: bot.role, isSystemBot: true, avatar: bot.avatar || null } });
@@ -130,6 +139,7 @@ const handleHrBotMessage = asyncHandler(async (req, res) => {
   }
   if (!conversation) {
     conversation = await Conversation.create({
+      tenantId: String(req.tenantId),
       participants: [req.user._id, bot._id],
       type: "direct",
       title: "HR Bot",
@@ -138,13 +148,15 @@ const handleHrBotMessage = asyncHandler(async (req, res) => {
   }
 
   const userMessage = await Message.create({
+    tenantId: String(req.tenantId),
     conversation: conversation._id,
     sender: req.user._id,
     text,
     readBy: [req.user._id],
   });
-  const answer = await getHrBotResponse(text, req.user._id);
+  const answer = await getHrBotResponse(text, req);
   const botMessage = await Message.create({
+    tenantId: String(req.tenantId),
     conversation: conversation._id,
     sender: bot._id,
     text: answer,

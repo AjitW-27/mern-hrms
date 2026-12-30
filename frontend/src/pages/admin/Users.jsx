@@ -1,6 +1,6 @@
-import { Button, Card, Badge as Chip, IconButton, Input as TextField } from "../../components/common/UI";
+import { Button, Badge as Chip, IconButton, Input as TextField } from "../../components/common/UI";
 import React, { useEffect, useState } from "react";
-import { Box, CardContent, Drawer, DialogActions, DialogContent, DialogTitle, Grid, MenuItem, Stack, Typography, Alert } from "@mui/material";
+import { Box, Drawer, DialogActions, DialogContent, DialogTitle, Grid, MenuItem, Stack, Typography, Alert } from "@mui/material";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import EditRoundedIcon from "@mui/icons-material/EditRounded";
 import DeleteRoundedIcon from "@mui/icons-material/DeleteRounded";
@@ -9,11 +9,14 @@ import { fetchCollection } from "../../lib/collections";
 import { referenceId, roleValue, userPayload, friendlyUserError } from "../../lib/userForm";
 import execReq from "../../lib/execReq";
 import PageHeader from "../../components/common/PageHeader";
-import DataGrid from "../../components/common/DataGrid";
+import DataTable from "../../components/common/DataTable";
 import LinkEmployeeDialog from "./LinkEmployeeDialog";
 import LinkIcon from "@mui/icons-material/Link";
+import useAuthStore from "../../strore/authStore";
 
 const Users = () => {
+  const { user } = useAuthStore();
+  const isSuperAdmin = ["superadmin", "super_admin"].includes(String(user?.role?.code || user?.role || "").toLowerCase());
   const [loading, setLoading] = useState(true);
   const [linkingUser, setLinkingUser] = useState(null);
   const [users, setUsers] = useState([]);
@@ -36,7 +39,7 @@ const Users = () => {
   const load = async () => {
     setLoading(true); setError("");
     try { const [u, r, o, e] = await Promise.all([
-      fetchCollection("/admin/users"), fetchCollection("/admin/roles"), fetchCollection("/organizations"), fetchCollection("/employees")
+      fetchCollection("/admin/users"), fetchCollection("/rbac/roles"), (isSuperAdmin ? fetchCollection("/organizations") : Promise.resolve([])), fetchCollection("/employees")
     ]);
     setUsers(u.map(item => ({ ...item, roleCode: roleValue(item.role, r) }))); setRoles(r); setOrganizations(o); setEmployees(e);
     } catch (err) { setError(friendlyUserError(err, "Unable to load users.")); } finally { setLoading(false); }
@@ -114,9 +117,7 @@ const Users = () => {
       />
       {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError("")}>{error}</Alert>}
 
-      <Card>
-        <CardContent sx={{ p: 0 }}>
-          <DataGrid filterFields={[{ field: "roleCode", label: "Role", options: roles.map(role => ({ value: role.code || role._id, label: role.name })) }]} loading={loading} error={!open ? error : ""} onRetry={load} onRefresh={load} addBtn="Add User" onAddClick={openCreate} rows={users} columns={[
+          <DataTable filterFields={[{ field: "roleCode", label: "Role", options: roles.map(role => ({ value: role.code || role._id, label: role.name })) }]} loading={loading} error={!open ? error : ""} onRetry={load} onRefresh={load} addBtn="Add User" onAddClick={openCreate} rows={users} columns={[
             { field: "name", headerName: "Name" }, { field: "email", headerName: "Email" },
             { field: "mobileNo", headerName: "Mobile" }, { field: "department", headerName: "Department" },
             { field: "role", headerName: "Role", valueGetter: user => roles.find(role => (role.code || role._id) === roleValue(user.role, roles))?.name || roleValue(user.role, roles) || "-" },
@@ -126,8 +127,6 @@ const Users = () => {
             <IconButton color="primary" onClick={() => openEdit(user)} size="small" aria-label="Edit user"><EditRoundedIcon fontSize="small" /></IconButton>
             <IconButton color="error" onClick={() => remove(user._id)} size="small" aria-label="Delete user"><DeleteRoundedIcon fontSize="small" /></IconButton>
           </>} />
-        </CardContent>
-      </Card>
       <LinkEmployeeDialog user={linkingUser} onClose={() => setLinkingUser(null)} onLinked={load} />
 
       <Drawer
@@ -157,7 +156,7 @@ const Users = () => {
         <DialogContent sx={{ flex: 1, overflowY: "auto" }}>
           {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
           <Grid container spacing={2} sx={{ pt: 1 }}>
-            <Grid item xs={12} md={6}>
+            {isSuperAdmin && <Grid item xs={12} md={6}>
               <TextField
                 fullWidth
                 label="Name"
@@ -166,7 +165,7 @@ const Users = () => {
                   setForm((p) => ({ ...p, name: e.target.value }))
                 }
               />
-            </Grid>
+            </Grid>}
             <Grid item xs={12} md={6}>
               <TextField
                 fullWidth

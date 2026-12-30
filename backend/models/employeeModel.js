@@ -50,6 +50,7 @@ const employeeSchema = new mongoose.Schema({
         default: "Active"
     },
     workLocation: { type: String, enum: ["Office", "Remote", "Hybrid"], default: "Office" },
+    location: { type: mongoose.Schema.Types.ObjectId, ref: "Branch" },
     shiftTiming: {
         start: { type: String, default: "09:00" }, // "09:00"
         end: { type: String, default: "18:00" }    // "18:00"

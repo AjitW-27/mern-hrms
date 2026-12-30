@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 
 const payrollSchema = new mongoose.Schema({
+    tenantId: { type: mongoose.Schema.Types.ObjectId, ref: "Organization", required: true, index: true },
     employeeId: { type: mongoose.Schema.Types.ObjectId, ref: "Employee", required: true },
     month: { type: Number, required: true },        // 1-12
     year: { type: Number, required: true },
@@ -77,5 +78,7 @@ payrollSchema.pre("save", function (next) {
 
 // Prevent duplicate payroll for same employee same month
 payrollSchema.index({ employeeId: 1, month: 1, year: 1 }, { unique: true });
+
+payrollSchema.plugin(require("../middleware/tenantIsolation.plugin"));
 
 module.exports = mongoose.model("Payroll", payrollSchema);

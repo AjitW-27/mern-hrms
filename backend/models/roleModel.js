@@ -15,8 +15,8 @@ const permissionSchema = new mongoose.Schema(
 
 const roleSchema = new mongoose.Schema(
   {
-    name: { type: String, required: true, unique: true, trim: true, lowercase: true },
-    code: { type: String, required: true, unique: true, trim: true, lowercase: true },
+    name: { type: String, required: true, trim: true, lowercase: true },
+    code: { type: String, required: true, trim: true, uppercase: true },
     description: { type: String, trim: true, default: "" },
     permissions: { type: Map, of: permissionSchema, default: {} },
     isSystemRole: { type: Boolean, default: false },
@@ -32,9 +32,10 @@ const roleSchema = new mongoose.Schema(
 roleSchema.pre("validate", function (next) {
   if (this.name) this.name = String(this.name).trim().toLowerCase();
   if (!this.code && this.name) this.code = this.name.replace(/\s+/g, "_");
-  if (this.code) this.code = String(this.code).trim().toLowerCase().replace(/\s+/g, "_");
+  if (this.code) this.code = String(this.code).trim().toUpperCase().replace(/\s+/g, "_");
   next();
 });
+roleSchema.index({ organization: 1, code: 1 }, { unique: true });
 
 roleSchema.methods.toJSON = function () {
   const obj = this.toObject({ flattenMaps: true });

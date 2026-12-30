@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
-import execReq from "../lib/execReq";
+import execReq, { persistAuthTokens } from "../lib/execReq";
 
 const AuthContext = createContext(null);
 
@@ -43,18 +43,14 @@ export const AuthProvider = ({ children }) => {
     const payload = data?.data || data || {};
     const token = payload.accessToken || payload.token;
     if (!token || !payload.user) throw new Error("Login response is missing token or user details.");
-    sessionStorage.setItem("hrms_token", token);
-    sessionStorage.setItem("token", token);
-    if (payload.refreshToken) sessionStorage.setItem("hrms_refresh_token", payload.refreshToken);
-    localStorage.setItem("rememberMe", "false");
+    persistAuthTokens(token, payload.refreshToken, false);
     localStorage.setItem("hrms_user", JSON.stringify(payload.user));
     setUser(payload.user);
     return payload.user;
   };
 
   const logout = () => {
-    localStorage.removeItem("hrms_token");
-    localStorage.removeItem("hrms_user");
+    ["token", "hrms_token", "refreshToken", "hrms_refresh_token", "rememberMe", "hrms_user"].forEach((key) => { localStorage.removeItem(key); sessionStorage.removeItem(key); });
     setUser(null);
   };
 

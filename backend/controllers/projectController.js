@@ -14,6 +14,8 @@ const addProject = asyncHandler(async (req, res) => {
     const newProject = new Project({
         ...req.body,
         progress: Number(progress),
+        organization: req.tenantId,
+        tenantId: String(req.tenantId),
     });
 
     await newProject.save();
@@ -21,7 +23,7 @@ const addProject = asyncHandler(async (req, res) => {
 });
 
 const getProjects = asyncHandler(async (req, res) => {
-    const projects = await Project.find()
+    const projects = await Project.find({ organization: req.tenantId })
         .populate("projectManager", "name email profileImage")
         .populate("teamMembers", "name email profileImage")
         .sort({ createdAt: -1 });
@@ -31,7 +33,7 @@ const getProjects = asyncHandler(async (req, res) => {
 
 const getProjectById = asyncHandler(async (req, res) => {
     const { id } = req.params;
-    const project = await Project.findById(id)
+    const project = await Project.findOne({ _id: id, organization: req.tenantId })
         .populate("projectManager", "name email")
         .populate("teamMembers", "name email");
 
@@ -51,8 +53,8 @@ const updateProject = asyncHandler(async (req, res) => {
         updateData.completedDate = new Date();
     }
 
-    const updatedProject = await Project.findByIdAndUpdate(
-        id,
+    const updatedProject = await Project.findOneAndUpdate(
+        { _id: id, organization: req.tenantId },
         updateData,
         { new: true, runValidators: true }
     )
@@ -68,7 +70,7 @@ const updateProject = asyncHandler(async (req, res) => {
 
 const deleteProject = asyncHandler(async (req, res) => {
     const { id } = req.params;
-    const deleted = await Project.findByIdAndDelete(id);
+    const deleted = await Project.findOneAndDelete({ _id: id, organization: req.tenantId });
 
     if (!deleted) {
         return res.status(404).json({ success: false, message: "Project not found" });

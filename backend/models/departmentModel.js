@@ -33,6 +33,7 @@ const departmentSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    status: { type: String, enum: ["active", "inactive"], default: "active" },
   },
   { timestamps: true }
 );

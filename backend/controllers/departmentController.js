@@ -3,16 +3,26 @@ const asyncHandler = require("../utils/asyncHandler");
 
 // Employee records are not tenant-owned yet; do not accept a head reference
 // or return legacy references until employee ownership can be verified.
-const fields = ["name", "code", "description", "isActive"];
+const fields = ["name", "code", "description", "isActive", "status"];
 const safePayload = body => Object.fromEntries(fields.filter(key => Object.hasOwn(body || {}, key)).map(key => [key, body[key]]));
 
 const addDepartment = asyncHandler(async (req, res) => {
     if (req.body.head) return res.status(400).json({ success: false, message: "Department head assignment is unavailable until employee ownership is verified." });
-    const existing = await Department.findOne({ organization: req.tenantId, name: req.body.name });
+    if (!req.body.name?.trim() || !req.body.code?.trim()) return res.status(400).json({ message: "Validation failed", errors: [{ field: !req.body.name?.trim() ? "name" : "code", message: "Name and code are required" }] });
+    const existing = await Department.findOne({ organization: req.tenantId, code: String(req.body.code).trim().toUpperCase() });
     if (existing) {
         return res.status(400).json({ success: false, message: "Department already exists" });
     }
-    const newDept = await Department.create({ ...safePayload(req.body), organization: req.tenantId });
+    // Department uses the tenant-isolation plugin, which requires tenantId.
+    // Keep organization for the existing model/API while setting the enforced
+    // tenant key from the authenticated request context.
+    const newDept = await Department.create({
+        ...safePayload(req.body),
+        organization: req.tenantId,
+        tenantId: String(req.tenantId),
+        code: String(req.body.code).trim().toUpperCase(),
+        status: req.body.status || "active",
+    });
     res.status(201).json({ success: true, data: newDept });
 });
 

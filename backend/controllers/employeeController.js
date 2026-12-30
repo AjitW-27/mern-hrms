@@ -3,20 +3,20 @@ const User = require("../models/userModel");
 const Role = require("../models/roleModel");
 const { createNotification } = require("../utils/notificationHelper");
 const { sendEmail } = require("../utils/emailService");
-const bcrypt = require("bcryptjs");
+const crypto = require("crypto");
 const Asset = require("../models/assetModel");
 const asyncHandler = require("../utils/asyncHandler");
 
 const privilegedRoles = new Set(["superadmin", "super_admin", "admin", "hr"]);
 const roleFor = (user) => String(user?.role?.code || user?.role?.name || user?.role || "employee").toLowerCase();
 
-const assertReportingManager = async ({ employeeId, reportsTo }) => {
+const assertReportingManager = async ({ employeeId, reportsTo, tenantId }) => {
     if (!reportsTo) return;
     if (employeeId && String(employeeId) === String(reportsTo)) {
         throw Object.assign(new Error("An employee cannot report to themselves."), { statusCode: 400 });
     }
 
-    const manager = await Employee.findById(reportsTo).select("_id reportsTo isActive").lean();
+    const manager = await Employee.findOne({ _id: reportsTo, tenantId }).select("_id reportsTo isActive").lean();
     if (!manager || !manager.isActive) {
         throw Object.assign(new Error("Reporting manager must be an active employee."), { statusCode: 400 });
     }
@@ -34,7 +34,7 @@ const assertReportingManager = async ({ employeeId, reportsTo }) => {
         if (employeeId && String(current.reportsTo) === String(employeeId)) {
             throw Object.assign(new Error("Reporting manager would create a circular hierarchy."), { statusCode: 400 });
         }
-        current = await Employee.findById(current.reportsTo).select("_id reportsTo").lean();
+        current = await Employee.findOne({ _id: current.reportsTo, tenantId }).select("_id reportsTo").lean();
     }
 };
 
@@ -42,7 +42,7 @@ const employeeCanAccessProfile = async (requestUser, employee) => {
     const role = roleFor(requestUser);
     if (privilegedRoles.has(role)) return { allowed: true, private: true };
     if (String(employee.userId || "") === String(requestUser?._id || "") || String(requestUser?.employeeRef || "") === String(employee._id)) {
-        return { allowed: true, private: true };
+        return { allowed: true, private: false };
     }
     if (role !== "manager") return { allowed: false, private: false };
 
@@ -55,10 +55,19 @@ const redactEmployeePrivateFields = (employee) => {
     delete data.bankDetails;
     delete data.documents;
     delete data.salary;
+    delete data.email;
+    delete data.mobileNo;
+    delete data.alternatePhone;
     delete data.dateOfBirth;
     delete data.emergencyContact;
     delete data.address;
     delete data.permanentAddress;
+    delete data.gender;
+    delete data.bloodGroup;
+    delete data.maritalStatus;
+    delete data.nationality;
+    delete data.exitDate;
+    delete data.exitReason;
     delete data.biometricId;
     return data;
 };
@@ -131,7 +140,7 @@ const addEmployee = asyncHandler(async (req, res) => {
         assetGiven, assetDetails
     } = req.body;
 
-    const exists = await Employee.findOne({ email });
+    const exists = await Employee.findOne({ email, tenantId: req.tenantId });
     if (exists) return res.status(400).json({ success: false, message: "Employee with this email already exists" });
 
     // Normalize Employment Type string formatting defensively
@@ -149,7 +158,7 @@ const addEmployee = asyncHandler(async (req, res) => {
 
     const avatarPath = req.file ? `/uploads/employees/${req.file.filename}` : null;
 
-    await assertReportingManager({ reportsTo });
+    await assertReportingManager({ reportsTo, tenantId: req.tenantId });
 
     const employeeData = {
         fullName, email, mobileNo, designation, role: normalizedRole, department,
@@ -159,10 +168,11 @@ const addEmployee = asyncHandler(async (req, res) => {
         salary, bankDetails, address, emergencyContact, biometricId,
         reportsTo: reportsTo || undefined,
         workLocation, shiftTiming,
-        avatar: avatarPath
+        avatar: avatarPath,
+        tenantId: req.tenantId
     };
 
-    const tempPassword = Math.random().toString(36).slice(-10);
+    const tempPassword = crypto.randomBytes(24).toString("base64url");
     const userData = {
         name: fullName,
         email,
@@ -181,13 +191,9 @@ const addEmployee = asyncHandler(async (req, res) => {
             subject: `Welcome to the Team - Your Login Credentials`,
             html: `
                 <h2>Welcome aboard, ${fullName}! 🎉</h2>
-                <p>Your HRMS account has been created. Use the following credentials to log in:</p>
-                <table>
-                    <tr><td><b>Email:</b></td><td>${email}</td></tr>
-                    <tr><td><b>Password:</b></td><td>${tempPassword}</td></tr>
-                    <tr><td><b>Employee ID:</b></td><td>${employee.employeeId}</td></tr>
-                </table>
-                <p style="color:red">Please change your password after first login.</p>
+                <p>Your HRMS account has been created.</p>
+                <p><b>Employee ID:</b> ${employee.employeeId}</p>
+                <p>Please use the secure account setup process provided by your administrator.</p>
                 <p>Login: <a href="${process.env.CLIENT_URL}">${process.env.CLIENT_URL}</a></p>
             `
         });
@@ -198,15 +204,14 @@ const addEmployee = asyncHandler(async (req, res) => {
     res.status(201).json({
         success: true,
         message: "Employee added successfully",
-        data: employee,
-        tempPassword
+        data: employee
     });
 });
 
 // GET EMPLOYEES
 const getEmployees = asyncHandler(async (req, res) => {
     const { search, department, role, designation, page = 1, limit = 20 } = req.query;
-    const filter = { isActive: true };
+    const filter = { isActive: true, tenantId: req.tenantId };
 
     if (search) {
         filter.$or = [
@@ -230,11 +235,16 @@ const getEmployees = asyncHandler(async (req, res) => {
             .limit(Number(limit))
     ]);
 
-    res.json({ success: true, data, page: Number(page), limit: Number(limit), total, totalPages: Math.ceil(total / limit) });
+    const roleCode = roleFor(req.user);
+    const responseData = privilegedRoles.has(roleCode)
+        ? data
+        : data.map((employee) => redactEmployeePrivateFields(employee));
+
+    res.json({ success: true, data: responseData, page: Number(page), limit: Number(limit), total, totalPages: Math.ceil(total / limit) });
 });
 
 const getEmployeeById = asyncHandler(async (req, res) => {
-    const employee = await Employee.findById(req.params.id);
+    const employee = await Employee.findOne({ _id: req.params.id, tenantId: req.tenantId });
     if (!employee) return res.status(404).json({ success: false, message: "Employee not found" });
     const access = await employeeCanAccessProfile(req.user, employee);
     if (!access.allowed) return res.status(403).json({ success: false, message: "You are not authorized to access this employee profile." });
@@ -242,13 +252,15 @@ const getEmployeeById = asyncHandler(async (req, res) => {
 });
 
 const updateEmployee = asyncHandler(async (req, res) => {
-    const employee = await Employee.findById(req.params.id);
+    const employee = await Employee.findOne({ _id: req.params.id, tenantId: req.tenantId });
     if (!employee) return res.status(404).json({ success: false, message: "Employee not found" });
 
     const patch = { ...req.body };
     delete patch._id;
     delete patch.userId;
     delete patch.employeeId;
+    delete patch.tenantId;
+    delete patch.organization;
     delete patch.createdAt;
     delete patch.updatedAt;
 
@@ -262,7 +274,7 @@ const updateEmployee = asyncHandler(async (req, res) => {
     }
 
     if (patch.reportsTo !== undefined) {
-        await assertReportingManager({ employeeId: employee._id, reportsTo: patch.reportsTo || null });
+        await assertReportingManager({ employeeId: employee._id, reportsTo: patch.reportsTo || null, tenantId: req.tenantId });
     }
 
     Object.assign(employee, patch);
@@ -283,7 +295,7 @@ const updateEmployee = asyncHandler(async (req, res) => {
 });
 
 const deleteEmployee = asyncHandler(async (req, res) => {
-    const employee = await Employee.findById(req.params.id);
+    const employee = await Employee.findOne({ _id: req.params.id, tenantId: req.tenantId });
     if (!employee) return res.status(404).json({ success: false, message: "Employee not found" });
     employee.isActive = false;
     await employee.save();
@@ -291,7 +303,7 @@ const deleteEmployee = asyncHandler(async (req, res) => {
 });
 
 const updateLeaveBalance = asyncHandler(async (req, res) => {
-    const employee = await Employee.findById(req.params.id);
+    const employee = await Employee.findOne({ _id: req.params.id, tenantId: req.tenantId });
     if (!employee) return res.status(404).json({ success: false, message: "Employee not found" });
 
     employee.leaveBalance = {
@@ -303,14 +315,15 @@ const updateLeaveBalance = asyncHandler(async (req, res) => {
 });
 
 const getEmployeeStats = asyncHandler(async (req, res) => {
-    const total = await Employee.countDocuments();
-    const active = await Employee.countDocuments({ isActive: true });
+    const tenantFilter = { tenantId: req.tenantId };
+    const total = await Employee.countDocuments(tenantFilter);
+    const active = await Employee.countDocuments({ ...tenantFilter, isActive: true });
     const inactive = total - active;
 
     const [byDept, byType, recentJoiners] = await Promise.all([
-        Employee.aggregate([{ $group: { _id: "$department", count: { $sum: 1 } } }]),
-        Employee.aggregate([{ $group: { _id: "$employmentType", count: { $sum: 1 } } }]),
-        Employee.find({ isActive: true }).sort({ joiningDate: -1 }).limit(5).select("fullName department designation joiningDate avatar")
+        Employee.aggregate([{ $match: tenantFilter }, { $group: { _id: "$department", count: { $sum: 1 } } }]),
+        Employee.aggregate([{ $match: tenantFilter }, { $group: { _id: "$employmentType", count: { $sum: 1 } } }]),
+        Employee.find({ ...tenantFilter, isActive: true }).sort({ joiningDate: -1 }).limit(5).select("fullName department designation joiningDate avatar")
     ]);
 
     res.json({
@@ -329,15 +342,15 @@ const bulkImportEmployees = asyncHandler(async (req, res) => {
 
     for (const emp of employees) {
         try {
-            const existing = await Employee.findOne({ email: emp.email });
+            const existing = await Employee.findOne({ email: emp.email, tenantId: req.tenantId });
             if (existing) {
                 results.failed.push({ email: emp.email, reason: "Email already exists" });
                 continue;
             }
-            const created = await Employee.create(emp);
+            const created = await Employee.create({ ...emp, tenantId: req.tenantId });
             results.success.push(created.employeeId);
         } catch (err) {
-            results.failed.push({ email: emp.email, reason: err.message });
+            results.failed.push({ email: emp.email, reason: "Employee could not be imported." });
         }
     }
 

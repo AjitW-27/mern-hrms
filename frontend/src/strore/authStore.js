@@ -70,6 +70,12 @@ const useAuthStore = create((set) => ({
             setAuth: (data) => {
                 const token = data?.accessToken || data?.token;
 
+                if (data?.user) {
+                    try {
+                        localStorage.setItem("hrms_user", JSON.stringify(data.user));
+                    } catch { /* storage may be unavailable */ }
+                }
+
                 set({
                     user: data?.user,
                     token,

@@ -5,6 +5,9 @@ import AutoLogoutHandler from "./strore/autoLogoutHandler";
 import ProtectedRoute from "./routes/ProtectedRoute";
 
 const Login = lazy(() => import("./pages/auth/Login")); const Register = lazy(() => import("./pages/auth/Register"));
+const ForgotPassword = lazy(() => import("./pages/auth/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/auth/ResetPassword"));
+const VerifyEmail = lazy(() => import("./pages/auth/VerifyEmail"));
 const DashboardLayout = lazy(() => import("./components/layout/dashLayout")); const Dashboard = lazy(() => import("./pages/dashboard/Dashboard"));
 const Employee = lazy(() => import("./pages/employees/Employees")); const EmployeeForm = lazy(() => import("./pages/employee/createEmp")); const EmployeeDetails = lazy(() => import("./pages/employee/employeeDetails"));
 const Department = lazy(() => import("./pages/departments/Departments")); const DepartmentForm = lazy(() => import("./pages/department/addDepartment")); const Payroll = lazy(() => import("./pages/payroll/payroll")); const Project = lazy(() => import("./pages/projects/Projects"));
@@ -12,7 +15,7 @@ const Settings = lazy(() => import("./pages/settings/Settings")); const ProjectF
 const LeaveManagement = lazy(() => import("./pages/leave/leaveManage")); const AssetManagement = lazy(() => import("./pages/assets/AssetManagement")); const ExpenseManagement = lazy(() => import("./pages/expense/ExpenseManagement"));
 const LeaveApprovals = lazy(() => import("./pages/leave/LeaveApprovals"));
 const Onboarding = lazy(() => import("./pages/onboarding/Onboarding")); const Training = lazy(() => import("./pages/training/Training")); const Performance = lazy(() => import("./pages/performance/Performance")); const Goals = lazy(() => import("./pages/goals/Goals"));
-const Users = lazy(() => import("./pages/admin/Users")); const Roles = lazy(() => import("./pages/admin/Roles")); const Organization = lazy(() => import("./pages/admin/Organization")); const RBAC = lazy(() => import("./pages/admin/RBAC"));
+const Users = lazy(() => import("./pages/admin/Users")); const Roles = lazy(() => import("./pages/admin/Roles")); const Organization = lazy(() => import("./pages/admin/Organization")); const OrganizationList = lazy(() => import("./pages/admin/OrganizationList")); const RBAC = lazy(() => import("./pages/admin/RBAC"));
 const Announcements = lazy(() => import("./pages/admin/Announcements")); const Holidays = lazy(() => import("./pages/admin/Holidays"));
 const AdminLayout = lazy(() => import("./components/admin/AdminLayout")); const AdminOverview = lazy(() => import("./pages/admin/AdminOverview")); const Branches = lazy(() => import("./pages/enterprise/Branches")); const Shifts = lazy(() => import("./pages/enterprise/Shifts")); const LeavePolicies = lazy(() => import("./pages/enterprise/LeavePolicies"));
 const Reports = lazy(() => import("./pages/reports/Reports")); const AuditLogs = lazy(() => import("./pages/audit/AuditLogs"));
@@ -27,6 +30,9 @@ const App = () => {
         {/* Public */}
         <Route path="/" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password/:token" element={<ResetPassword />} />
+        <Route path="/verify-email/:token" element={<VerifyEmail />} />
 
         {/* Protected - All authenticated users */}
         <Route element={<ProtectedRoute />}>
@@ -71,6 +77,7 @@ const App = () => {
                 <Route path="departments" element={<Department />} />
                 <Route path="locations" element={<Branches />} />
                 <Route path="organization" element={<Organization />} />
+                <Route path="organizations" element={<OrganizationList />} />
                 <Route path="announcements" element={<Announcements />} />
                 <Route path="holidays" element={<Holidays />} />
                 <Route path="settings" element={<Settings />} />

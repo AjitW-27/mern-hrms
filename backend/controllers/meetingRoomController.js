@@ -100,7 +100,7 @@ const createMeetingRoom = asyncHandler(async (req, res) => {
     data: {
       ...room,
       roomId: room.roomId,
-      meetingLink: `${String(process.env.CLIENT_URL || "http://localhost:5173").replace(/\/$/, "")}/dashboard/communication?meetingRoom=${encodeURIComponent(room.roomId)}`,
+      meetingLink: `${String(process.env.CLIENT_URL || "").split(",").map((origin) => origin.trim()).find(Boolean)?.replace(/\/$/, "") || ""}/dashboard/communication?meetingRoom=${encodeURIComponent(room.roomId)}`,
     },
   });
 });
